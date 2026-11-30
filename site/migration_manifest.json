@@ -3672,5 +3672,13 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-11-28-optimizing-first-line-therapeutics-in-non-small-cell-lung-cancer-insights-from.md"
+  },
+  "PMx_Pharmacokinetics_of_Rifapentine_and_Desa_20261130": {
+    "title": "Pharmacokinetics of Rifapentine and Desacetyl Rifapentine in Maternal Plasma and Breast Milk & Infant Cord Blood and Plasma: A Model-Based Analysis of Mother-Infant Pairs for Tuberculosis Prevention.",
+    "date": "2026-11-30",
+    "paper_type": "popk",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-11-30-pharmacokinetics-of-rifapentine-and-desacetyl-rifapentine-in-maternal-plasma.md"
   }
 }
