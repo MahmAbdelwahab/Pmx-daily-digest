@@ -3680,5 +3680,16 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2026-11-30-pharmacokinetics-of-rifapentine-and-desacetyl-rifapentine-in-maternal-plasma.md"
+  },
+  "PMx_Accelerating_Drug_Development_Using_Zebr_20261201": {
+    "title": "Accelerating Drug Development Using Zebrafish Disease Models Supported by Pharmacokinetic-Pharmacodynamic Modeling as New Approach Methodology (NAM).",
+    "date": "2026-12-01",
+    "paper_type": "popk",
+    "topic_tags": [
+      "dose-response",
+      "regulatory"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-01-accelerating-drug-development-using-zebrafish-disease-models-supported-by.md"
   }
 }

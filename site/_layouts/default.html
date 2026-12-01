@@ -28,7 +28,8 @@
     });
   </script>
   {% endif %}
-  {% seo %}
+  {% assign graph_nav_enabled = false %}{% assign graph_data = site.data.graph %}{% if graph_data.schema == 1 and graph_data.explorer.posts and graph_data.features.explorer == true %}{% assign graph_nav_enabled = true %}<style>.nav-links{flex-wrap:wrap}</style>
+  {% endif %}{% if graph_nav_enabled or page.layout != 'graph_explorer' %}{% seo %}{% endif %}
 </head>
 <body>
   <header class="site-header">
@@ -37,7 +38,8 @@
       <div class="nav-links">
         <a href="{{ '/' | relative_url }}">Home</a>
         <a href="{{ '/tags/' | relative_url }}">Browse by Topic</a>
-        <a href="{{ '/search/' | relative_url }}">Search</a>
+        <a href="{{ '/search/' | relative_url }}">Search</a>{% if graph_nav_enabled %}
+        <a href="{{ '/graph/' | relative_url | escape }}">Knowledge graph</a>{% endif %}
       </div>
     </nav>
   </header>

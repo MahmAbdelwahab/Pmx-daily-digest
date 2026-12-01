@@ -1,0 +1,392 @@
+---
+layout: default
+---
+<h1>Knowledge graph</h1>
+{%- assign graph = site.data.graph -%}
+{%- assign explorer = graph.explorer -%}
+{% if graph.schema == 1 and explorer.posts and graph.features.explorer == true %}
+{% assign kinds = 'm,p,dr,co,pt' | split: ',' -%}
+{% assign names = 'Model type|Population|Drug (NLM indexing)|Condition (NLM indexing)|Publication type (NLM indexing)' | split: '|' -%}
+{% comment %}Join the current published set before building any view. The index preserves Jekyll's newest-first order.{% endcomment -%}
+{% capture indices -%}
+  {% for post in site.posts -%}
+    {% if post.doi and explorer.posts[post.doi] -%}
+      {% assign exact = site.posts | where: 'doi', post.doi -%}
+      {% if exact.size == 1 %}{{ forloop.index0 }},{% endif -%}
+    {% endif -%}
+  {% endfor -%}
+{% endcapture -%}
+{% assign joined = indices | split: ',' -%}
+{% if joined.size == 0 %}
+<p>No published digests are joined to this graph snapshot. <a href="{{ '/' | relative_url | escape }}">Browse the digest archive</a>.</p>
+{% else %}
+{% assign base = '/' | relative_url -%}
+<div id="graph-explorer" data-base="{{ base | escape }}">
+<p>Browse published digests by model, population and NLM indexing topics. Each line connects a paper to one of its labels. Papers that share a label can address different scientific questions.</p>
+<p>A language model assigns model-type and population labels from PubMed titles and abstracts. These labels can be incomplete or wrong. Check the paper.</p>
+<p>Graph snapshot {{ graph.provenance.snapshot | escape }}{% if graph.provenance.model and graph.provenance.model != '' %} · Model {{ graph.provenance.model | escape }}{% endif %}{% if graph.provenance.activated and graph.provenance.activated != '' %} · Activated {{ graph.provenance.activated | escape }} UTC{% endif %}. Coverage: {{ joined.size }} published digests joined to this snapshot.</p>
+<p>Drug, condition and publication-type labels come from {{ explorer.provenance.source | escape }} indexing of each paper. Drug and condition topics use MeSH {{ explorer.provenance.mesh | escape }}. These labels describe indexing topics and may differ from the drugs studied or the populations analysed. Missing indexing does not establish that a topic is absent. Courtesy of the U.S. National Library of Medicine. NLM does not endorse this site or its use of the data.</p>
+{% assign first = explorer.provenance.obtained_from -%}
+{% assign last = explorer.provenance.obtained_to -%}
+{% if first and first != '' %}
+<p>NLM records retrieved {{ first | escape }}{% if first != last %} to {{ last | escape }}{% endif %} UTC. These records may not reflect current NLM data.</p>
+{% else %}<p>No valid NLM records are available for the joined digests.</p>{% endif %}
+
+{% comment %}Sort membership pairs by label and zero-padded render index. This builds each native group in one pass through its members.{% endcomment -%}
+{% assign options = '' -%}
+{% capture groups -%}
+  {% for kind in kinds -%}
+    {% assign kind_name = names[forloop.index0] -%}
+    {% capture pairs -%}
+      {% for index in joined -%}
+        {% assign position = index | plus: 0 -%}
+        {% assign post = site.posts[position] -%}
+        {% if kind == 'm' or kind == 'p' -%}
+          {% assign codes = graph.posts[post.doi][kind] -%}
+        {% else -%}
+          {% assign codes = explorer.posts[post.doi][kind] -%}
+        {% endif -%}
+        {% for code in codes %}{{ code }}/{{ index | prepend: '00000000' | slice: -8, 8 }},{% endfor -%}
+      {% endfor -%}
+    {% endcapture -%}
+    {% assign pairs = pairs | split: ',' | sort -%}
+    {% if pairs.size > 0 -%}
+      <h3>{{ kind_name | escape }}</h3>
+      {%- capture option_header %}<optgroup label="{{ kind_name | escape }}">{% endcapture -%}
+      {% assign options = options | append: option_header -%}
+      {% assign previous = '' -%}
+      {% for pair in pairs -%}
+        {% assign entry = pair | split: '/' -%}
+        {% assign code = entry[0] -%}
+        {% assign position = entry[1] | plus: 0 -%}
+        {% assign post = site.posts[position] -%}
+        {% if code != previous -%}
+          {% if previous != '' %}</ul></details>{% endif -%}
+          {% if kind == 'm' -%}
+            {% assign label = graph.models[code].label -%}
+          {% elsif kind == 'p' -%}
+            {% assign label = graph.populations[code].label -%}
+          {% else -%}
+            {% assign label = explorer.labels[code] -%}
+          {% endif -%}
+          {% capture key %}{{ kind }}:{{ code }}{% endcapture -%}
+          {% capture option %}<option value="{{ key | escape }}">{{ label | escape }}</option>{% endcapture -%}
+          {% assign options = options | append: option -%}
+          <details data-key="{{ key | escape }}"><summary>{{ label | escape }}</summary><ul>
+          {%- assign previous = code -%}
+        {% endif -%}
+        <li><a href="../{{ post.url | relative_url | remove_first: base | escape }}">{{ post.title | truncate: 44, '…' | escape }}</a>
+        {%- if forloop.last %}</ul></details>{% endif -%}
+      {% endfor -%}
+      {% assign options = options | append: '</optgroup>' -%}
+    {% endif -%}
+  {% endfor -%}
+{% endcapture %}
+<div id="graph-filter-region" hidden>
+  <label for="graph-filter">Filter by label</label>
+  <select id="graph-filter"><option value="all">All digests</option>{{ options }}<option value="unlabelled">No displayed labels</option></select>
+</div>
+<p id="graph-status" role="status" aria-live="polite">{{ joined.size }} digests</p>
+<div id="graph-map-region" hidden>
+  <p>The overview shows NLM labels shared by at least two digests and at most 15% of all joined digests. Choose any label to see all of its indexed digests.</p>
+  <ul class="gx-legend" aria-label="Map legend">
+    <li><span class="gx-paper-symbol"></span> Paper</li>
+    <li><span class="gx-m"></span> Model type</li>
+    <li><span class="gx-p"></span> Population</li>
+    <li><span class="gx-dr"></span> Drug (NLM indexing)</li>
+    <li><span class="gx-co"></span> Condition (NLM indexing)</li>
+    <li><span class="gx-pt"></span> Publication type (NLM indexing)</li>
+  </ul>
+  <a href="#graph-list">Skip map to digest list</a>
+  <div id="graph-zoom" role="group" aria-label="Map zoom">
+    <button type="button" id="graph-zoom-in">Zoom in</button>
+    <button type="button" id="graph-zoom-out">Zoom out</button>
+    <button type="button" id="graph-zoom-reset">Reset zoom</button>
+    <p>Use the buttons to zoom. Drag to move the map. On a touch screen, pinch to zoom. Below 100%, the digest list is the reliable way to open a digest.</p>
+  </div>
+  <div id="graph-viewport" tabindex="0" role="region" aria-label="Scrollable knowledge graph map">
+    <svg id="graph-map" role="group" aria-label="Papers and their labels"></svg>
+  </div>
+  <p id="graph-paper-title"></p>
+</div>
+
+<h2 id="graph-list" tabindex="-1">Digest list</h2>
+<p id="graph-no-results" hidden>No digests match this selection.</p>
+<ul id="graph-digests">
+{%- assign unlabelled = '' -%}
+{% for index in joined -%}
+  {% assign position = index | plus: 0 -%}
+  {% assign post = site.posts[position] -%}
+  {% assign graph_tags = graph.posts[post.doi] -%}
+  {% assign nlm_tags = explorer.posts[post.doi] -%}
+  {% capture keys -%}
+    {% for kind in kinds -%}
+      {% if kind == 'm' or kind == 'p' -%}
+        {% assign codes = graph_tags[kind] -%}
+      {% else -%}
+        {% assign codes = nlm_tags[kind] -%}
+      {% endif -%}
+      {% for code in codes %}{{ kind }}:{{ code }} {% endfor -%}
+    {% endfor -%}
+  {% endcapture -%}
+  {% assign keys = keys | split: ' ' -%}
+  {% capture digest %}<a href="{{ post.url | relative_url | escape }}">{{ post.title | escape }}</a>{% endcapture -%}
+  <li data-keys="{{ keys | join: ' ' | escape }}">{{ digest }} <time>{{ post.date | date: '%Y-%m-%d' | escape }}</time>
+  {%- if keys.size > 0 %}<small>
+    {%- for key in keys -%}
+      {% assign pair = key | split: ':' -%}
+      {% assign kind = pair[0] -%}
+      {% assign code = pair[1] -%}
+      {% if kind == 'm' -%}
+        {{ graph.models[code].label | escape }}
+      {%- elsif kind == 'p' -%}
+        {{ graph.populations[code].label | escape }}
+      {%- else -%}
+        {{ explorer.labels[code] | escape }}
+      {%- endif -%}
+      {%- unless forloop.last %} · {% endunless -%}
+    {% endfor -%}
+  </small>{% else -%}
+    {% capture item %}<li><a href="../{{ post.url | relative_url | remove_first: base | escape }}">{{ post.title | truncate: 44, '…' | escape }}</a>{% endcapture -%}
+    {% assign unlabelled = unlabelled | append: item -%}
+    <small>No displayed labels</small>
+  {%- endif %}</li>
+{%- endfor %}
+</ul>
+<noscript id="graph-fallback">
+<p>The interactive diagram uses JavaScript. Open a group to browse its digests. The full digest list appears above.</p>
+{{ groups }}<details data-key="unlabelled"><summary>No displayed labels</summary>
+{% if unlabelled != '' %}<ul>{{ unlabelled }}</ul>{% else %}<p>No digests match this selection.</p>{% endif %}</details>
+</noscript>
+</div>
+
+<style>
+#graph-explorer [hidden]{display:none}
+#graph-explorer{overflow-wrap:anywhere}
+#graph-filter{display:block;max-width:100%;font:inherit}
+#graph-viewport{height:min(62vh,34rem);overflow:auto;border:1px solid currentColor;touch-action:none;-webkit-user-select:none;user-select:none}
+#graph-zoom button{min-width:44px;min-height:44px;font:inherit}
+#graph-map{display:block;max-width:none;background:#fff}
+#graph-digests small{display:block}
+#graph-paper-title{min-height:1.5em;margin-block:.25rem}
+.gx-legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;padding:0}
+.gx-legend span{display:inline-block;width:.8em;height:.8em;background:#275873}
+.gx-paper-symbol{border-radius:50%}
+.gx-p{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.gx-dr{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.gx-co{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.gx-pt{border-radius:.24em}
+.gx-edge{stroke:#627785;stroke-opacity:.42;pointer-events:none}
+.gx-node{fill:#275873}
+.gx-label{fill:#182f43;font:13px system-ui}
+.gx-paper:focus .gx-target,.gx-paper:hover .gx-target{stroke:#a64108;stroke-width:2;outline:none;vector-effect:non-scaling-stroke}
+</style>
+<script>
+(() => {
+  const get = id => document.getElementById('graph-' + id);
+  const filter = get('filter');
+  const map = get('map');
+  const viewport = get('viewport');
+  const paperTitle = get('paper-title');
+  const base = get('explorer').dataset.base.replace(/\/$/, '');
+  const prefix = base + '/digests/';
+  const rows = Array.from(get('digests').children);
+  const papers = rows.map(row => {
+    const link = row.querySelector('a');
+    const href = link.getAttribute('href');
+    const url = new URL(href, location.href);
+    if (url.origin !== location.origin || !href.startsWith(prefix) ||
+        !url.pathname.startsWith(prefix) ||
+        !/^\d{4}\/\d{2}\/\d{2}\/[^/]+\/$/.test(url.pathname.slice(prefix.length)) ||
+        url.search || url.hash) return null;
+    return {row, href, title: link.textContent, keys: row.dataset.keys.split(/\s+/).filter(Boolean)};
+  });
+  if (papers.some(paper => paper === null)) return;
+  if (new Set(papers.map(paper => paper.href)).size !== papers.length) return;
+  const labels = Array.from(filter.options)
+    .filter(option => option.value.includes(':'))
+    .map(option => ({key: option.value, text: option.textContent}));
+  const counts = new Map();
+  for (const paper of papers) {
+    for (const key of paper.keys) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const overview = labels.filter(({key}) => {
+    const count = counts.get(key) || 0;
+    return key.startsWith('m:') || key.startsWith('p:') ||
+      (count >= 2 && 100 * count <= 15 * papers.length);
+  });
+  const svg = (tag, attributes = {}, text) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const rings = (items, start, pitch, spacing) => {
+    let index = 0;
+    const locations = new Map();
+    for (let radius = start; index < items.length; radius += spacing) {
+      const capacity = Math.max(1, Math.floor(2 * Math.PI * radius / pitch));
+      const count = Math.min(capacity, items.length - index);
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2 * Math.PI / count - Math.PI / 2;
+        locations.set(items[index++], [radius * Math.cos(angle), radius * Math.sin(angle)]);
+      }
+    }
+    return locations;
+  };
+  const shapes = {
+    p: '0,-9 9,0 0,9 -9,0',
+    dr: '0,-9 9,8 -9,8',
+    co: '-5,-8 5,-8 10,0 5,8 -5,8 -10,0',
+  };
+  const zoomGroup = get('zoom');
+  let scale = 1, size = [1, 1], gesture = null, dragged = false;
+  const scaleTo = next => {
+    scale = next;
+    map.setAttribute('width', size[0] * scale);
+    map.setAttribute('height', size[1] * scale);
+  };
+  // Keep the map point at (x, y) in box coordinates fixed. Set the size before the
+  // scroll offsets, or the browser clamps them to the old extent.
+  const zoom = (next, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) => {
+    if (![next, x, y].every(Number.isFinite)) return;
+    const fit = Math.min(1, (viewport.clientWidth || size[0]) / size[0],
+      (viewport.clientHeight || size[1]) / size[1]);
+    const left = (viewport.scrollLeft + x) / scale;
+    const top = (viewport.scrollTop + y) / scale;
+    scaleTo(Math.min(2, Math.max(fit, next)));
+    viewport.scrollLeft = left * scale - x;
+    viewport.scrollTop = top * scale - y;
+  };
+  get('zoom-in').addEventListener('click', () => zoom(scale * 1.5));
+  get('zoom-out').addEventListener('click', () => zoom(scale / 1.5));
+  get('zoom-reset').addEventListener('click', () => zoom(1));
+  // The map owns touch (touch-action:none): one pointer with the primary button drags it,
+  // two touches pinch it, a third is ignored. A mouse press on the box itself, not the
+  // map, may be on its scrollbar, so it does not drag.
+  // No setPointerCapture: it would retarget the click away from the paper link.
+  const points = new Map();
+  const spread = (a, b) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+  // Restart from the current positions whenever the pointer count changes: no jump.
+  const begin = () => {
+    const [a, b] = points.values();
+    gesture = b ? [scale, spread(a, b)] : a && [...a, viewport.scrollLeft, viewport.scrollTop];
+  };
+  viewport.addEventListener('pointerdown', event => {
+    // A new gesture also drops pointers whose pointerup was lost.
+    if (event.isPrimary) points.clear(), dragged = false;
+    if (event.button || points.size > 1 ||
+      event.pointerType === 'mouse' && event.target === viewport) return;
+    points.set(event.pointerId, [event.clientX, event.clientY]);
+    begin();
+  });
+  // Firefox would start a native link drag and stop sending pointer events.
+  viewport.addEventListener('dragstart', event => event.preventDefault());
+  viewport.addEventListener('pointermove', event => {
+    // No button held: a mouse released outside the box sent no pointerup here.
+    if (!event.buttons || !points.has(event.pointerId)) return;
+    points.set(event.pointerId, [event.clientX, event.clientY]);
+    const [a, b] = points.values();
+    if (b) {
+      dragged = true;
+      const box = viewport.getBoundingClientRect();
+      zoom(gesture[0] * spread(a, b) / gesture[1],
+        (a[0] + b[0]) / 2 - box.left - viewport.clientLeft,
+        (a[1] + b[1]) / 2 - box.top - viewport.clientTop);
+      return;
+    }
+    const x = a[0] - gesture[0], y = a[1] - gesture[1];
+    dragged ||= Math.hypot(x, y) > 8;
+    viewport.scrollLeft = gesture[2] - x;
+    viewport.scrollTop = gesture[3] - y;
+  });
+  for (const name of ['pointerup', 'pointercancel']) {
+    viewport.addEventListener(name, event => { if (points.delete(event.pointerId)) begin(); });
+  }
+  // A paper opens on a tap, never after a drag.
+  viewport.addEventListener('click', event => {
+    if (dragged) event.preventDefault();
+    dragged = false;
+  }, true);
+  function render() {
+    const selected = filter.value;
+    const visible = papers.filter(paper => selected === 'all' || paper.keys.includes(selected) ||
+      (selected === 'unlabelled' && paper.keys.length === 0));
+    const active = selected === 'all' ? overview : labels.filter(label => label.key === selected);
+    const labelPoints = active.length === 1 ? new Map([[active[0], [0, 0]]]) :
+      rings(active, 160, 250, 180);
+    const byKey = new Map(active.map(label => [label.key, labelPoints.get(label)]));
+    const radius = points => Math.max(0, ...Array.from(points.values(), ([x, y]) => Math.hypot(x, y)));
+    const connected = visible.filter(paper => paper.keys.some(key => byKey.has(key)));
+    const paperPoints = rings(connected, radius(labelPoints) + 190, 40, 44);
+    const extent = Math.max(180, radius(paperPoints) + 42, radius(labelPoints) + 215);
+    const edgeLayer = svg('g', {'aria-hidden': 'true'});
+    const labelLayer = svg('g', {'aria-hidden': 'true'});
+    const paperLayer = svg('g');
+    for (const [label, [x, y]] of labelPoints) {
+      const group = svg('g', {transform: 'translate(' + x + ' ' + y + ')'});
+      const kind = label.key.split(':')[0];
+      group.append(shapes[kind] ?
+        svg('polygon', {points: shapes[kind], class: 'gx-node'}) :
+        svg('rect', {x: -8, y: -8, width: 16, height: 16, rx: kind === 'pt' ? 5 : 0, class: 'gx-node'}));
+      const text = svg('text', {class: 'gx-label'});
+      const lines = label.text.match(/.{1,24}(?:\s|$)|.{1,24}/gu) || [];
+      lines.forEach((line, i) => text.append(svg('tspan', {x: 12, y: 4 + 15 * i}, line.trim())));
+      group.append(text);
+      labelLayer.append(group);
+    }
+    const isolated = visible.filter(paper => !paperPoints.has(paper));
+    const cols = Math.max(1, Math.floor((2 * extent - 50) / 38));
+    let gridY = connected.length ? extent + 22 : -extent + 28;
+    for (const [hasLabels, heading] of [[true, 'Labels hidden in the overview'], [false, 'No displayed labels']]) {
+      const group = isolated.filter(paper => Boolean(paper.keys.length) === hasLabels);
+      if (!group.length) continue;
+      labelLayer.append(svg('text', {x: -extent + 18, y: gridY, class: 'gx-label'}, heading));
+      group.forEach((paper, i) => paperPoints.set(paper,
+        [-extent + 30 + 38 * (i % cols), gridY + 25 + 38 * Math.floor(i / cols)]));
+      gridY += 46 + 38 * Math.ceil(group.length / cols);
+    }
+    for (const paper of visible) {
+      const [x, y] = paperPoints.get(paper);
+      for (const key of paper.keys) {
+        if (!byKey.has(key)) continue;
+        const [x2, y2] = byKey.get(key);
+        edgeLayer.append(svg('line', {x1: x, y1: y, x2, y2, class: 'gx-edge'}));
+      }
+      const link = svg('a', {href: paper.href, 'aria-label': paper.title, class: 'gx-paper'});
+      link.append(svg('title', {}, paper.title),
+        svg('rect', {x: x - 13, y: y - 13, width: 26, height: 26, fill: 'transparent', class: 'gx-target'}),
+        svg('circle', {cx: x, cy: y, r: 6, class: 'gx-node'}));
+      link.addEventListener('focus', () => {
+        paperTitle.textContent = paper.title;
+        link.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      });
+      link.addEventListener('pointerenter', () => { paperTitle.textContent = paper.title; });
+      paperLayer.append(link);
+    }
+    const width = Math.ceil(2 * extent);
+    const height = connected.length ? Math.max(width, Math.ceil(gridY + extent)) :
+      Math.max(100, Math.ceil(gridY + extent));
+    map.setAttribute('viewBox', [-extent, -extent, width, height].join(' '));
+    size = [width, height];
+    scaleTo(1);
+    map.replaceChildren(edgeLayer, labelLayer, paperLayer);
+    const shown = new Set(visible);
+    for (const paper of papers) paper.row.hidden = !shown.has(paper);
+    viewport.hidden = zoomGroup.hidden = visible.length === 0;
+    viewport.scrollLeft = connected.length ? Math.max(0, (width - (viewport.clientWidth || 0)) / 2) : 0;
+    viewport.scrollTop = 0;
+    paperTitle.textContent = '';
+    get('no-results').hidden = visible.length !== 0;
+    get('status').textContent = visible.length + (visible.length === 1 ? ' digest' : ' digests');
+  }
+  get('map-region').hidden = false;
+  render();
+  filter.addEventListener('change', render);
+  get('filter-region').hidden = false;
+})();
+</script>
+{% endif %}
+{% else %}
+<p>The knowledge graph is unavailable.</p>
+{% endif %}
