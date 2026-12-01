@@ -5,8 +5,8 @@ layout: default
 {%- assign graph = site.data.graph -%}
 {%- assign explorer = graph.explorer -%}
 {% if graph.schema == 1 and explorer.posts and graph.features.explorer == true %}
-{% assign kinds = 'm,p,dr,co,pt' | split: ',' -%}
-{% assign names = 'Model type|Population|Drug (NLM indexing)|Condition (NLM indexing)|Publication type (NLM indexing)' | split: '|' -%}
+{% assign kinds = 'dr,co,pt' | split: ',' -%}
+{% assign names = 'NLM drug|NLM condition|NLM publication type' | split: '|' -%}
 {% comment %}Join the current published set before building any view. The index preserves Jekyll's newest-first order.{% endcomment -%}
 {% capture indices -%}
   {% for post in site.posts -%}
@@ -20,370 +20,478 @@ layout: default
 {% if joined.size == 0 %}
 <p>No published digests are joined to this graph snapshot. <a href="{{ '/' | relative_url | escape }}">Browse the digest archive</a>.</p>
 {% else %}
+{% comment %}One key per paper and group, group|index4: a group is m-<model code>, or t for papers with no model type. Liquid sort compares strings, so the index is zero-padded and rows come out newest first.
+shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the site passes that.{% endcomment -%}
+{% capture members -%}
+  {% for index in joined -%}
+    {% assign position = index | plus: 0 -%}
+    {% assign post = site.posts[position] -%}
+    {% assign at = index | prepend: '0000' | slice: -4, 4 -%}
+    {% assign terms = graph.posts[post.doi] -%}
+    {% if terms.m.size > 0 %}{% for model in terms.m %}m-{{ model }}|{{ at }},{% endfor %}{% else %}t|{{ at }},{% endif -%}
+  {% endfor -%}
+{% endcapture -%}
+{% assign members = members | split: ',' | sort | uniq -%}
+{% assign previous = '' -%}
+{% assign count = 0 -%}
+{% assign offset = 0 -%}
+{% capture groups -%}
+  {% for member in members -%}
+    {% assign group = member | split: '|' | first -%}
+    {% if group != previous and previous != '' %}{{ previous }}|{{ count }}|{{ offset }},{% assign offset = offset | plus: count %}{% assign count = 0 %}{% endif -%}
+    {% assign previous = group -%}
+    {% assign count = count | plus: 1 -%}
+  {% endfor -%}
+  {{ previous }}|{{ count }}|{{ offset }}
+{%- endcapture -%}
+{% assign groups = groups | split: ',' -%}
+{% comment %}Graph groups by count descending, then by code: <9999 - count, padded>|group|count|offset. Sorting and reversing would reverse the ties. The no-model-type group takes key 9999, above every graph group (count 1 or more), so it comes last.{% endcomment -%}
+{% assign topic = '' -%}
+{% capture order -%}
+  {% for entry in groups -%}
+    {% assign parts = entry | split: '|' -%}
+    {% if parts[0] == 't' %}{% assign topic = '9999|' | append: entry %}9999|{{ entry }},{% else %}{{ 9999 | minus: parts[1] | prepend: '0000' | slice: -4, 4 }}|{{ entry }},{% endif -%}
+  {% endfor -%}
+{% endcapture -%}
+{% assign order = order | split: ',' | sort -%}
+{% assign untagged = topic | split: '|' -%}
+{% assign untagged = untagged[2] | default: 0 | plus: 0 -%}
+{% comment %}New this week: digests dated within the seven days that end on the newest joined digest. A static page has no reliable clock, so the newest digest anchors the week. The cutoff is 6.5 days (561,600 s) before the newest day's local midnight: it keeps a 6-day-old post and drops a 7-day-old one across a daylight-saving change (S4r3-C4).{% endcomment -%}
+{% assign newest = joined | first | plus: 0 -%}
+{% assign newest = site.posts[newest].date | date: '%Y-%m-%d' -%}
+{% assign cutoff = newest | date: '%s' | minus: 561600 -%}
+{% assign fresh = 0 -%}
 {% assign base = '/' | relative_url -%}
 <div id="graph-explorer" data-base="{{ base | escape }}">
-<p>Browse published digests by model, population and NLM indexing topics. Each line connects a paper to one of its labels. Papers that share a label can address different scientific questions.</p>
+<p>Each dot is a published digest. Lines join it to its model types and study populations, which are graph labels, or, for papers with no model type, to its digest tags, shown in green.</p>
 <p>A language model assigns model-type and population labels from PubMed titles and abstracts. These labels can be incomplete or wrong. Check the paper.</p>
-<p>Graph snapshot {{ graph.provenance.snapshot | escape }}{% if graph.provenance.model and graph.provenance.model != '' %} · Model {{ graph.provenance.model | escape }}{% endif %}{% if graph.provenance.activated and graph.provenance.activated != '' %} · Activated {{ graph.provenance.activated | escape }} UTC{% endif %}. Coverage: {{ joined.size }} published digests joined to this snapshot.</p>
+<p>Graph snapshot {{ graph.provenance.snapshot | escape }}{% if graph.provenance.model and graph.provenance.model != '' %} · Model {{ graph.provenance.model | escape }}{% endif %}{% if graph.provenance.activated and graph.provenance.activated != '' %} · Activated {{ graph.provenance.activated | escape }} UTC{% endif %}.</p>
 <p>Drug, condition and publication-type labels come from {{ explorer.provenance.source | escape }} indexing of each paper. Drug and condition topics use MeSH {{ explorer.provenance.mesh | escape }}. These labels describe indexing topics and may differ from the drugs studied or the populations analysed. Missing indexing does not establish that a topic is absent. Courtesy of the U.S. National Library of Medicine. NLM does not endorse this site or its use of the data.</p>
 {% assign first = explorer.provenance.obtained_from -%}
 {% assign last = explorer.provenance.obtained_to -%}
 {% if first and first != '' %}
 <p>NLM records retrieved {{ first | escape }}{% if first != last %} to {{ last | escape }}{% endif %} UTC. These records may not reflect current NLM data.</p>
 {% else %}<p>No valid NLM records are available for the joined digests.</p>{% endif %}
-
-{% comment %}Sort membership pairs by label and zero-padded render index. This builds each native group in one pass through its members.{% endcomment -%}
-{% assign options = '' -%}
-{% capture groups -%}
-  {% for kind in kinds -%}
-    {% assign kind_name = names[forloop.index0] -%}
-    {% capture pairs -%}
-      {% for index in joined -%}
-        {% assign position = index | plus: 0 -%}
-        {% assign post = site.posts[position] -%}
-        {% if kind == 'm' or kind == 'p' -%}
-          {% assign codes = graph.posts[post.doi][kind] -%}
-        {% else -%}
-          {% assign codes = explorer.posts[post.doi][kind] -%}
-        {% endif -%}
-        {% for code in codes %}{{ code }}/{{ index | prepend: '00000000' | slice: -8, 8 }},{% endfor -%}
-      {% endfor -%}
-    {% endcapture -%}
-    {% assign pairs = pairs | split: ',' | sort -%}
-    {% if pairs.size > 0 -%}
-      <h3>{{ kind_name | escape }}</h3>
-      {%- capture option_header %}<optgroup label="{{ kind_name | escape }}">{% endcapture -%}
-      {% assign options = options | append: option_header -%}
-      {% assign previous = '' -%}
-      {% for pair in pairs -%}
-        {% assign entry = pair | split: '/' -%}
-        {% assign code = entry[0] -%}
-        {% assign position = entry[1] | plus: 0 -%}
-        {% assign post = site.posts[position] -%}
-        {% if code != previous -%}
-          {% if previous != '' %}</ul></details>{% endif -%}
-          {% if kind == 'm' -%}
-            {% assign label = graph.models[code].label -%}
-          {% elsif kind == 'p' -%}
-            {% assign label = graph.populations[code].label -%}
-          {% else -%}
-            {% assign label = explorer.labels[code] -%}
-          {% endif -%}
-          {% capture key %}{{ kind }}:{{ code }}{% endcapture -%}
-          {% capture option %}<option value="{{ key | escape }}">{{ label | escape }}</option>{% endcapture -%}
-          {% assign options = options | append: option -%}
-          <details data-key="{{ key | escape }}"><summary>{{ label | escape }}</summary><ul>
-          {%- assign previous = code -%}
-        {% endif -%}
-        <li><a href="../{{ post.url | relative_url | remove_first: base | escape }}">{{ post.title | truncate: 44, '…' | escape }}</a>
-        {%- if forloop.last %}</ul></details>{% endif -%}
-      {% endfor -%}
-      {% assign options = options | append: '</optgroup>' -%}
-    {% endif -%}
-  {% endfor -%}
-{% endcapture %}
-<div id="graph-filter-region" hidden>
-  <label for="graph-filter">Filter by label</label>
-  <select id="graph-filter"><option value="all">All digests</option>{{ options }}<option value="unlabelled">No displayed labels</option></select>
-</div>
-<p id="graph-status" role="status" aria-live="polite">{{ joined.size }} digests</p>
-<div id="graph-map-region" hidden>
-  <p>The overview shows NLM labels shared by at least two digests and at most 15% of all joined digests. Choose any label to see all of its indexed digests.</p>
-  <ul class="gx-legend" aria-label="Map legend">
-    <li><span class="gx-paper-symbol"></span> Paper</li>
-    <li><span class="gx-m"></span> Model type</li>
-    <li><span class="gx-p"></span> Population</li>
-    <li><span class="gx-dr"></span> Drug (NLM indexing)</li>
-    <li><span class="gx-co"></span> Condition (NLM indexing)</li>
-    <li><span class="gx-pt"></span> Publication type (NLM indexing)</li>
-  </ul>
-  <a href="#graph-list">Skip map to digest list</a>
-  <div id="graph-zoom" role="group" aria-label="Map zoom">
-    <button type="button" id="graph-zoom-in">Zoom in</button>
-    <button type="button" id="graph-zoom-out">Zoom out</button>
-    <button type="button" id="graph-zoom-reset">Reset zoom</button>
-    <p>Use the buttons to zoom. Drag to move the map. On a touch screen, pinch to zoom. Below 100%, the digest list is the reliable way to open a digest.</p>
-  </div>
-  <div id="graph-viewport" tabindex="0" role="region" aria-label="Scrollable knowledge graph map">
-    <svg id="graph-map" role="group" aria-label="Papers and their labels"></svg>
-  </div>
-  <p id="graph-paper-title"></p>
-</div>
-
-<h2 id="graph-list" tabindex="-1">Digest list</h2>
-<p id="graph-no-results" hidden>No digests match this selection.</p>
-<ul id="graph-digests">
-{%- assign unlabelled = '' -%}
-{% for index in joined -%}
-  {% assign position = index | plus: 0 -%}
-  {% assign post = site.posts[position] -%}
-  {% assign graph_tags = graph.posts[post.doi] -%}
-  {% assign nlm_tags = explorer.posts[post.doi] -%}
-  {% capture keys -%}
-    {% for kind in kinds -%}
-      {% if kind == 'm' or kind == 'p' -%}
-        {% assign codes = graph_tags[kind] -%}
-      {% else -%}
-        {% assign codes = nlm_tags[kind] -%}
-      {% endif -%}
-      {% for code in codes %}{{ kind }}:{{ code }} {% endfor -%}
-    {% endfor -%}
-  {% endcapture -%}
-  {% assign keys = keys | split: ' ' -%}
-  {% capture digest %}<a href="{{ post.url | relative_url | escape }}">{{ post.title | escape }}</a>{% endcapture -%}
-  <li data-keys="{{ keys | join: ' ' | escape }}">{{ digest }} <time>{{ post.date | date: '%Y-%m-%d' | escape }}</time>
-  {%- if keys.size > 0 %}<small>
-    {%- for key in keys -%}
-      {% assign pair = key | split: ':' -%}
-      {% assign kind = pair[0] -%}
-      {% assign code = pair[1] -%}
-      {% if kind == 'm' -%}
-        {{ graph.models[code].label | escape }}
-      {%- elsif kind == 'p' -%}
-        {{ graph.populations[code].label | escape }}
-      {%- else -%}
-        {{ explorer.labels[code] | escape }}
-      {%- endif -%}
-      {%- unless forloop.last %} · {% endunless -%}
-    {% endfor -%}
-  </small>{% else -%}
-    {% capture item %}<li><a href="../{{ post.url | relative_url | remove_first: base | escape }}">{{ post.title | truncate: 44, '…' | escape }}</a>{% endcapture -%}
-    {% assign unlabelled = unlabelled | append: item -%}
-    <small>No displayed labels</small>
-  {%- endif %}</li>
+<div id="graph-app" hidden>
+<div class="gx-controls" role="group" aria-label="Filter by model type">
+{%- for entry in order -%}
+  {% assign parts = entry | split: '|' -%}
+  {% if parts[1] == 't' %}
+<button type="button" class="gx-chip" id="graph-tags" aria-pressed="true">Digest tags <span>{{ parts[2] }}</span></button>
+  {%- else -%}
+  {% assign code = parts[1] | remove_first: 'm-' %}
+<button type="button" class="gx-chip" data-k="{{ code | escape }}" aria-pressed="false">{{ graph.models[code].label | escape }} <span>{{ parts[2] }}</span></button>
+  {%- endif -%}
 {%- endfor %}
+</div>
+<div class="gx-controls">
+<input type="search" id="graph-q" placeholder="Search titles, journals, drugs, conditions" aria-label="Search papers">
+<label><input type="checkbox" id="graph-pops" checked> Populations</label>
+<label><input type="checkbox" id="graph-new"> New this week only</label>
+<button type="button" class="gx-chip" id="graph-zoom-in">Zoom in</button>
+<button type="button" class="gx-chip" id="graph-zoom-out">Zoom out</button>
+<button type="button" class="gx-chip" id="graph-reset">Reset view</button>
+</div>
+<p id="graph-status" role="status" aria-live="polite"></p>
+<a href="#graph-panel-title" class="gx-skip">Skip the map</a>
+<div class="gx-bench">
+<div id="graph-stage">
+<svg id="graph-map" role="group" aria-label="Papers linked to model types, populations and digest tags"></svg>
+<ul class="gx-legend" aria-label="Map legend">
+<li><i class="gx-m"></i>Model type</li>
+<li><i class="gx-p"></i>Population</li>
+<li><i class="gx-t"></i>Digest tag (not a graph label)</li>
+<li><i></i>Paper</li>
+<li><i class="gx-ring"></i>New this week</li>
 </ul>
-<noscript id="graph-fallback">
-<p>The interactive diagram uses JavaScript. Open a group to browse its digests. The full digest list appears above.</p>
-{{ groups }}<details data-key="unlabelled"><summary>No displayed labels</summary>
-{% if unlabelled != '' %}<ul>{{ unlabelled }}</ul>{% else %}<p>No digests match this selection.</p>{% endif %}</details>
-</noscript>
+</div>
+<aside id="graph-panel" aria-labelledby="graph-panel-title">
+<h2 id="graph-panel-title" tabindex="-1">Details</h2>
+<div id="graph-detail"></div>
+</aside>
+</div>
+<p>Drag empty space to move the map. Drag a paper dot to pull it, and it springs back; a hub you drag settles near where you let go. Tap a dot to show its details. On a touch screen, pinch to zoom.</p>
+</div>
+<noscript><p>The map needs JavaScript. Every paper is listed below.</p></noscript>
+<section id="graph-list">
+<h2>Papers by model type</h2>
+<p>Coverage: {{ joined.size }} published digests joined to this snapshot, {{ joined.size | minus: untagged }} with a graph model type and {{ untagged }} with none. Digest tags (keyword rules and paper type), not graph labels, link those {{ untagged }} to the map.</p>
+<p>
+{%- for entry in order -%}
+  {% assign parts = entry | split: '|' -%}
+  {% assign code = parts[1] | remove_first: 'm-' -%}
+  <a href="#gx-{{ parts[1] | escape }}">{% if parts[1] == 't' %}No model type{% else %}{{ graph.models[code].label | escape }}{% endif %}</a> ({{ parts[2] }}){% unless forloop.last %} · {% endunless -%}
+{%- endfor -%}
+</p>
+{% for entry in order -%}
+  {% assign parts = entry | split: '|' -%}
+  {% assign code = parts[1] | remove_first: 'm-' -%}
+  {% assign count = parts[2] | plus: 0 -%}
+  {% assign offset = parts[3] | plus: 0 %}
+<h3 id="gx-{{ parts[1] | escape }}">{% if parts[1] == 't' %}No model type: digest tags (keyword rules and paper type), not graph labels{% else %}{{ graph.models[code].label | escape }}{% endif %} ({{ count }})</h3>
+<ul>
+  {%- for member in members offset: offset limit: count -%}
+    {% assign position = member | split: '|' | last | plus: 0 -%}
+    {% assign post = site.posts[position] -%}
+    {% assign terms = graph.posts[post.doi] -%}
+    {% assign day = post.date | date: '%Y-%m-%d' -%}
+    {% assign seconds = day | date: '%s' | plus: 0 -%}
+    {% capture line -%}
+      {% if terms.m.size > 0 %} · Model type: {% for model in terms.m %}<span class="gx-m" data-k="{{ model | escape }}">{{ graph.models[model].label | escape }}</span>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif -%}
+      {% if terms.p.size > 0 %} · Population: {% for code in terms.p %}<span class="gx-p" data-k="{{ code | escape }}">{{ graph.populations[code].label | escape }}</span>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif -%}
+      {% unless terms.m.size > 0 -%}
+        {% capture tags -%}
+          {% for tag in explorer.posts[post.doi].t -%}
+            {% assign safe = tag | url_encode -%}
+            {% if safe == tag and tag != '' and tag != '~' %}, <span class="gx-t" data-k="{{ tag }}">{{ tag }}</span>{% endif -%}
+          {% endfor -%}
+        {% endcapture -%}
+        {% if tags == '' %} · Digest tags: <span class="gx-t" data-k="~">No digest tag</span>{% else %} · Digest tags: {{ tags | remove_first: ', ' }}{% endif -%}
+      {% endunless -%}
+      {% for kind in kinds -%}
+        {% assign codes = explorer.posts[post.doi][kind] -%}
+        {% if codes.size > 0 %} · {{ names[forloop.index0] }}: {% for code in codes %}<span class="gx-{{ kind }}">{{ explorer.labels[code] | escape }}</span>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif -%}
+      {% endfor -%}
+    {% endcapture %}
+  <li class="gx-row"{% if seconds >= cutoff %} data-new{% endif %}><a href="{{ post.url | relative_url | escape }}">{{ post.title | escape }}</a> <time datetime="{{ day }}">{{ day }}</time>{% if seconds >= cutoff %} <strong>New this week</strong>{% endif %}{% if post.journal and post.journal != '' %} · <span class="gx-j">{{ post.journal | escape }}</span>{% endif %}<small>{{ line | remove_first: ' · ' }}</small></li>
+  {%- endfor %}
+</ul>
+{% endfor -%}
+</section>
 </div>
 
 <style>
 #graph-explorer [hidden]{display:none}
 #graph-explorer{overflow-wrap:anywhere}
-#graph-filter{display:block;max-width:100%;font:inherit}
-#graph-viewport{height:min(62vh,34rem);overflow:auto;border:1px solid currentColor;touch-action:none;-webkit-user-select:none;user-select:none}
-#graph-zoom button{min-width:44px;min-height:44px;font:inherit}
-#graph-map{display:block;max-width:none;background:#fff}
-#graph-digests small{display:block}
-#graph-paper-title{min-height:1.5em;margin-block:.25rem}
-.gx-legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;padding:0}
-.gx-legend span{display:inline-block;width:.8em;height:.8em;background:#275873}
-.gx-paper-symbol{border-radius:50%}
-.gx-p{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.gx-dr{clip-path:polygon(50% 0,100% 100%,0 100%)}
-.gx-co{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
-.gx-pt{border-radius:.24em}
-.gx-edge{stroke:#627785;stroke-opacity:.42;pointer-events:none}
-.gx-node{fill:#275873}
-.gx-label{fill:#182f43;font:13px system-ui}
-.gx-paper:focus .gx-target,.gx-paper:hover .gx-target{stroke:#a64108;stroke-width:2;outline:none;vector-effect:non-scaling-stroke}
+.gx-controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}
+.gx-chip{font:inherit;font-size:.85rem;min-height:2rem;padding:.2rem .7rem;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg);color:var(--color-text);cursor:pointer}
+.gx-chip[aria-pressed=true]{border-color:var(--color-primary);background:var(--color-primary-light)}
+.gx-chip span{color:var(--color-text-muted)}
+#graph-tags{border-style:dashed;border-color:#2f855a}
+#graph-q{font:inherit;min-height:2rem;width:14rem;max-width:100%}
+.gx-controls label{display:inline-flex;align-items:center;min-height:1.5rem}
+.gx-skip{position:absolute;left:-999rem}.gx-skip:focus{position:static}
+.gx-bench{display:grid;gap:1rem}
+@media (min-width:60rem){.page-content:has(#graph-explorer){max-width:75rem}.gx-bench{grid-template-columns:minmax(0,1fr) 20rem}}
+#graph-stage{position:relative;height:min(72vh,47.5rem);min-height:20rem;border:1px solid var(--color-border);border-radius:8px;overflow:hidden;background:var(--color-bg)}
+#graph-map{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.gx-legend{position:absolute;pointer-events:none;left:.5rem;bottom:.5rem;margin:0;padding:.2rem .5rem;list-style:none;display:flex;flex-wrap:wrap;gap:.2rem .8rem;font-size:.75rem;background:#fffd}
+.gx-legend i{display:inline-block;width:.7rem;height:.7rem;margin-right:.3rem;border-radius:50%;background:#8a94a6}
+.gx-legend .gx-m,.gx-hub-m{background:#1f6fb2;fill:#1f6fb2}
+.gx-legend .gx-p,.gx-hub-p{background:#b8661c;fill:#b8661c}
+.gx-legend .gx-t,.gx-hub-t{background:#2f855a;fill:#2f855a;stroke:#173f2b;stroke-dasharray:3 2}
+.gx-legend .gx-ring{background:none;border:2px solid #c2185b}
+#graph-panel{border:1px solid var(--color-border);border-radius:8px;padding:1rem;min-width:0;max-height:min(72vh,47.5rem);overflow-y:auto}
+#graph-panel h2{font-size:1.1rem;margin:0 0 .5rem}
+#graph-panel button{font:inherit;min-height:1.5rem;min-width:1.5rem;cursor:pointer;text-align:left}
+#graph-panel ol button{all:unset;cursor:pointer;min-height:1.5rem;display:block}
+#graph-panel ol button:focus-visible{outline:2px solid var(--color-primary)}
+#graph-panel dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin:0}
+#graph-panel dd{margin:0}
+.gx-row small{display:block;color:var(--color-text-muted)}
+.gx-e{stroke-opacity:.3;pointer-events:none}
+.gx-e-m{stroke:#1f6fb2}.gx-e-p{stroke:#b8661c}.gx-e-t{stroke:#2f855a}
+.gx-dot{fill:#8a94a6;stroke:#fff;stroke-width:1.2}
+.gx-new .gx-dot{stroke:#c2185b;stroke-width:2.5}
+.gx-target{fill:transparent;stroke:none}
+.gx-n:focus{outline:none}.gx-n:focus .gx-target{stroke:#0b4f87;stroke-width:2}
+.gx-label{fill:#182f43;paint-order:stroke;stroke:#fff;stroke-width:.25em;pointer-events:none}
 </style>
 <script>
 (() => {
   const get = id => document.getElementById('graph-' + id);
-  const filter = get('filter');
-  const map = get('map');
-  const viewport = get('viewport');
-  const paperTitle = get('paper-title');
-  const base = get('explorer').dataset.base.replace(/\/$/, '');
-  const prefix = base + '/digests/';
-  const rows = Array.from(get('digests').children);
-  const papers = rows.map(row => {
-    const link = row.querySelector('a');
-    const href = link.getAttribute('href');
+  const map = get('map'), stage = get('stage'), detail = get('detail'), title = get('panel-title');
+  const status = get('status'), search = get('q'), pops = get('pops'), recent = get('new'), tags = get('tags');
+  const chips = Array.from(get('app').querySelectorAll('.gx-chip')).filter(chip => chip.dataset.k);
+  const prefix = get('explorer').dataset.base.replace(/\/$/, '') + '/digests/';
+  const rows = Array.from(document.querySelectorAll('.gx-row'));
+  const safe = href => {
     const url = new URL(href, location.href);
-    if (url.origin !== location.origin || !href.startsWith(prefix) ||
-        !url.pathname.startsWith(prefix) ||
-        !/^\d{4}\/\d{2}\/\d{2}\/[^/]+\/$/.test(url.pathname.slice(prefix.length)) ||
-        url.search || url.hash) return null;
-    return {row, href, title: link.textContent, keys: row.dataset.keys.split(/\s+/).filter(Boolean)};
-  });
-  if (papers.some(paper => paper === null)) return;
-  if (new Set(papers.map(paper => paper.href)).size !== papers.length) return;
-  const labels = Array.from(filter.options)
-    .filter(option => option.value.includes(':'))
-    .map(option => ({key: option.value, text: option.textContent}));
-  const counts = new Map();
-  for (const paper of papers) {
-    for (const key of paper.keys) counts.set(key, (counts.get(key) || 0) + 1);
-  }
-  const overview = labels.filter(({key}) => {
-    const count = counts.get(key) || 0;
-    return key.startsWith('m:') || key.startsWith('p:') ||
-      (count >= 2 && 100 * count <= 15 * papers.length);
-  });
-  const svg = (tag, attributes = {}, text) => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    return url.origin === location.origin && href.startsWith(prefix) &&
+      url.pathname.startsWith(prefix) &&
+      /^\d{4}\/\d{2}\/\d{2}\/[^/]+\/$/.test(url.pathname.slice(prefix.length)) &&
+      !url.search && !url.hash;
+  };
+  // Validate every digest href before the map appears (S3 F3). On failure the list stays.
+  if (!rows.every(row => safe(row.querySelector('a').getAttribute('href')))) return;
+  const make = (tag, attributes = {}, text, space) => {
+    const node = space ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const rings = (items, start, pitch, spacing) => {
-    let index = 0;
-    const locations = new Map();
-    for (let radius = start; index < items.length; radius += spacing) {
-      const capacity = Math.max(1, Math.floor(2 * Math.PI * radius / pitch));
-      const count = Math.min(capacity, items.length - index);
-      for (let i = 0; i < count; i++) {
-        const angle = i * 2 * Math.PI / count - Math.PI / 2;
-        locations.set(items[index++], [radius * Math.cos(angle), radius * Math.sin(angle)]);
+  const svg = (tag, attributes, text) => make(tag, attributes, text, 1);
+  const NAMES = {m: 'Model type', p: 'Population', t: 'Digest tag (keyword rules and paper type), not a graph label',
+    dr: 'NLM drugs', co: 'NLM conditions', pt: 'NLM publication types'};
+  // A paper listed under several model types is one paper.
+  const papers = new Map(), hubs = new Map();
+  for (const row of rows) {
+    const a = row.querySelector('a'), href = a.getAttribute('href');
+    if (papers.has(href)) continue;
+    const paper = {kind: 'paper', href, label: a.textContent, row, fresh: row.hasAttribute('data-new'),
+      day: row.querySelector('time').textContent, hubs: [], text: [a.textContent]};
+    for (const span of row.querySelectorAll('span')) {
+      const kind = span.className.slice(3), key = span.dataset.k;
+      if (kind === 'j') paper.journal = span.textContent;
+      if (kind === 'dr' || kind === 'co' || kind === 'j') paper.text.push(span.textContent);
+      if (key === undefined) continue;
+      const id = kind + ':' + key;
+      if (!hubs.has(id)) hubs.set(id, {kind, key, label: span.textContent, papers: []});
+      hubs.get(id).papers.push(paper);
+      paper.hubs.push(hubs.get(id));
+    }
+    paper.text = paper.text.join(' ').toLowerCase();
+    papers.set(href, paper);
+  }
+  // Newest first for the dots' Tab order and "Most recent"; ties keep row order (S4r3-C3).
+  const ordered = [...papers.values()].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+  const state = {model: null};
+  let k = 1, x0 = 0, y0 = 0, list = [], links = [], nodes = new Map(), alpha = 0, target = 0, frame = 0;
+  let gesture = null, dragged = false, held = null;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const layer = svg('g');
+  map.append(layer);
+  const view = () => (layer.setAttribute('transform', `translate(${x0} ${y0}) scale(${k})`), layer.style.fontSize = 11 / k + 'px');
+  const zoom = (next, x = stage.clientWidth / 2, y = stage.clientHeight / 2) => {
+    if (![next, x, y].every(Number.isFinite)) return;
+    next = Math.min(4, Math.max(.3, next));
+    x0 = x - (x - x0) * next / k;
+    y0 = y - (y - y0) * next / k;
+    k = next;
+    view();
+  };
+  // A settled map of n nodes is about 60 * sqrt(n) units across.
+  const centre = () => {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    k = Math.min(1, Math.max(.3, Math.min(w, h) / (60 * Math.sqrt(list.length) + 60)));
+    x0 = w / 2, y0 = h / 2, view();
+  };
+  const place = node => {
+    node.el.setAttribute('transform', `translate(${node.x} ${node.y})`);
+    for (const [line, end] of node.lines) {
+      line.setAttribute('x' + end, node.x);
+      line.setAttribute('y' + end, node.y);
+    }
+  };
+  // d3 settings of the reference, except paper collision 13 (24 px targets) and a 0.1 centre
+  // pull (D-S4-5).
+  // shortcut: every pair every tick (O(n^2)); use a grid if the map passes about 600 nodes.
+  const tick = () => {
+    alpha += (target - alpha) * .0228;
+    for (const [a, b, length] of links) {
+      let x = b.x + b.vx - a.x - a.vx, y = b.y + b.vy - a.y - a.vy;
+      const d = Math.hypot(x, y) || 1, f = (d - length) / d * alpha * .5, w = a.n / (a.n + b.n);
+      x *= f, y *= f;
+      b.vx -= x * w, b.vy -= y * w, a.vx += x * (1 - w), a.vy += y * (1 - w);
+    }
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j], x = b.x - a.x, y = b.y - a.y, l = Math.max(1, x * x + y * y), r = a.r + b.r, f = alpha / l;
+        a.vx += x * b.charge * f, a.vy += y * b.charge * f;
+        b.vx -= x * a.charge * f, b.vy -= y * a.charge * f;
+        if (l < r * r) {
+          const c = (r / Math.sqrt(l) - 1) / 2;
+          a.vx -= x * c, a.vy -= y * c, b.vx += x * c, b.vy += y * c;
+        }
       }
     }
-    return locations;
+    let mx = 0, my = 0;
+    for (const n of list) {
+      if (n === held && dragged) n.vx = n.vy = 0;
+      else n.x += n.vx = (n.vx - n.x * alpha * .1) * .6, n.y += n.vy = (n.vy - n.y * alpha * .1) * .6;
+      mx += n.x / list.length, my += n.y / list.length;
+    }
+    for (const n of list) if (n !== held || !dragged) n.x -= mx, n.y -= my;
   };
-  const shapes = {
-    p: '0,-9 9,0 0,9 -9,0',
-    dr: '0,-9 9,8 -9,8',
-    co: '-5,-8 5,-8 10,0 5,8 -5,8 -10,0',
+  const run = () => {
+    tick();
+    list.forEach(place);
+    frame = alpha > .001 && requestAnimationFrame(run);
   };
-  const zoomGroup = get('zoom');
-  let scale = 1, size = [1, 1], gesture = null, dragged = false;
-  const scaleTo = next => {
-    scale = next;
-    map.setAttribute('width', size[0] * scale);
-    map.setAttribute('height', size[1] * scale);
+  // Reduced motion settles at once.
+  const heat = to => {
+    alpha = Math.max(alpha, to);
+    if (still) {
+      while (alpha > .001) tick();
+      list.forEach(place);
+    } else frame ||= requestAnimationFrame(run);
   };
-  // Keep the map point at (x, y) in box coordinates fixed. Set the size before the
-  // scroll offsets, or the browser clamps them to the old extent.
-  const zoom = (next, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) => {
-    if (![next, x, y].every(Number.isFinite)) return;
-    const fit = Math.min(1, (viewport.clientWidth || size[0]) / size[0],
-      (viewport.clientHeight || size[1]) / size[1]);
-    const left = (viewport.scrollLeft + x) / scale;
-    const top = (viewport.scrollTop + y) / scale;
-    scaleTo(Math.min(2, Math.max(fit, next)));
-    viewport.scrollLeft = left * scale - x;
-    viewport.scrollTop = top * scale - y;
+  // A panel control that replaces the panel moves focus to its heading (S4 L2).
+  const show = (heading, parts, focus) => {
+    title.textContent = heading;
+    detail.replaceChildren(...parts);
+    if (focus) title.focus();
   };
-  get('zoom-in').addEventListener('click', () => zoom(scale * 1.5));
-  get('zoom-out').addEventListener('click', () => zoom(scale / 1.5));
-  get('zoom-reset').addEventListener('click', () => zoom(1));
-  // The map owns touch (touch-action:none): one pointer with the primary button drags it,
-  // two touches pinch it, a third is ignored. A mouse press on the box itself, not the
-  // map, may be on its scrollbar, so it does not drag.
-  // No setPointerCapture: it would retarget the click away from the paper link.
+  const button = (text, act) => {
+    const el = make('button', {type: 'button'}, text);
+    el.addEventListener('click', () => act(detail.contains(el)));
+    return el;
+  };
+  const listing = items => {
+    const ol = make('ol');
+    for (const paper of items) {
+      const li = make('li');
+      li.append(button(paper.label, focus => select(paper, focus)), paper.fresh ? ' (new this week)' : '');
+      ol.append(li);
+    }
+    return ol;
+  };
+  const summary = focus => show(list.filter(n => n.kind === 'paper').length + ' papers shown',
+    [make('p', {}, 'Select a dot to see its details.'), make('p', {}, 'Most recent'),
+      listing(list.filter(n => n.kind === 'paper').slice(0, 12).map(n => n.item))], focus);
+  function select(item, focus) {
+    if (item.kind !== 'paper') {
+      const parts = [make('p', {}, NAMES[item.kind] + ' · ' + item.papers.length + ' papers')];
+      if (item.kind === 'm') parts.push(button('Show only this model type', f => filter(item.key, f)));
+      return show(item.label, [...parts, listing(item.papers), button('Back to list', summary)], focus);
+    }
+    const dl = make('dl');
+    dl.append(make('dt', {}, 'Digest'), make('dd', {}, item.day + (item.fresh ? ', new this week' : '')));
+    if (item.journal) dl.append(make('dt', {}, 'Journal'), make('dd', {}, item.journal));
+    const parts = [dl];
+    for (const kind in NAMES) {
+      const found = Array.from(item.row.querySelectorAll('span')).filter(s => s.className === 'gx-' + kind);
+      if (!found.length) continue;
+      const box = make('p', {}, NAMES[kind].split(' (')[0] + ': ');
+      for (const span of found) {
+        const hub = hubs.get(kind + ':' + span.dataset.k);
+        box.append(hub ? button(span.textContent, f => select(hub, f)) : span.textContent, ' ');
+      }
+      parts.push(box);
+    }
+    const open = make('p');
+    open.append(make('a', {href: item.href}, 'Open the digest'));
+    show(item.label, [...parts, open, button('Back to list', summary)], focus);
+  }
+  // A paper is drawn only when one of its hubs is drawn (D-S4-1).
+  function render() {
+    for (const chip of chips) chip.setAttribute('aria-pressed', chip.dataset.k === state.model);
+    tags?.setAttribute('aria-pressed', !state.notags);
+    const q = search.value.trim().toLowerCase();
+    nodes = new Map(), links = [], held = null;
+    const edges = svg('g', {'aria-hidden': 'true'}), dots = svg('g'), hubLayer = svg('g', {'aria-hidden': 'true'});
+    const drawn = new Map();
+    let i = 0;
+    const node = (item, el, extra) => {
+      const r = 10 * Math.sqrt(.5 + i), angle = i++ * Math.PI * (3 - Math.sqrt(5));
+      const n = {item, el, lines: [], n: 0, vx: 0, vy: 0, x: r * Math.cos(angle), y: r * Math.sin(angle), ...extra};
+      nodes.set(el, n);
+      return n;
+    };
+    for (const paper of ordered) {
+      if (state.model && !paper.hubs.some(h => h.kind === 'm' && h.key === state.model) ||
+        recent.checked && !paper.fresh || q && !paper.text.includes(q)) continue;
+      const shown = paper.hubs.filter(h => h.kind === 'm' || h.kind === 'p' && pops.checked || h.kind === 't' && !state.notags);
+      if (!shown.length) continue;
+      const el = svg('a', {href: paper.href, 'aria-label': paper.label, class: 'gx-n' + (paper.fresh ? ' gx-new' : '')});
+      el.append(svg('title', {}, paper.label), svg('circle', {r: 12, class: 'gx-target'}), svg('circle', {r: 5, class: 'gx-dot'}));
+      const p = node(paper, el, {kind: 'paper', r: 13, charge: -38});
+      el.addEventListener('focus', () => {
+        select(paper);
+        // WCAG 2.4.11: keep the focused dot in the box.
+        const x = x0 + p.x * k, y = y0 + p.y * k;
+        if (x < 0 || y < 0 || x > stage.clientWidth || y > stage.clientHeight) x0 -= x - stage.clientWidth / 2, y0 -= y - stage.clientHeight / 2, view();
+      });
+      dots.append(el);
+      for (const hub of shown) {
+        if (!drawn.has(hub)) {
+          const size = 7 + Math.sqrt(hub.papers.length) * 2.6;
+          const g = svg('g', {class: 'gx-n gx-hub-' + hub.kind});
+          g.append(svg('circle', {r: Math.max(12, size), class: 'gx-target'}), svg('circle', {r: size}));
+          if (hub.kind === 't' || hub.papers.length > 2) {
+            g.append(svg('text', {class: 'gx-label', 'text-anchor': 'middle', y: -size - 4},
+              hub.label.length > 34 ? hub.label.slice(0, 32) + '…' : hub.label));
+          }
+          hubLayer.append(g);
+          drawn.set(hub, node(hub, g, {kind: hub.kind, r: size + 2, charge: -260}));
+        }
+        const h = drawn.get(hub), line = svg('line', {class: 'gx-e gx-e-' + hub.kind});
+        p.lines.push([line, 1]), h.lines.push([line, 2]), p.n++, h.n++;
+        links.push([p, h, hub.kind === 'm' ? 70 : 55]);
+        edges.append(line);
+      }
+    }
+    list = Array.from(nodes.values());
+    layer.replaceChildren(edges, dots, hubLayer);
+    status.textContent = list.filter(n => n.kind === 'paper').length + ' papers shown';
+    alpha = 0, target = 0;
+    heat(1);
+  }
+  const filter = (model, focus) => {
+    state.model = model;
+    render();
+    summary(focus);
+  };
+  for (const chip of chips) chip.addEventListener('click', () => filter(state.model === chip.dataset.k ? null : chip.dataset.k));
+  // Code Review S4r3-1: no Digest tags chip when every paper has a model type.
+  tags?.addEventListener('click', () => { state.notags = !state.notags; filter(state.model); });
+  for (const input of [search, pops, recent]) input.addEventListener('input', () => filter(state.model));
+  get('zoom-in').addEventListener('click', () => zoom(k * 1.5));
+  get('zoom-out').addEventListener('click', () => zoom(k / 1.5));
+  get('reset').addEventListener('click', () => {
+    search.value = '', pops.checked = true, recent.checked = false, state.notags = false;
+    filter(null);
+    centre();
+  });
+  // No setPointerCapture: it would retarget the click away from the dot (D-S4-6).
   const points = new Map();
   const spread = (a, b) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
-  // Restart from the current positions whenever the pointer count changes: no jump.
   const begin = () => {
     const [a, b] = points.values();
-    gesture = b ? [scale, spread(a, b)] : a && [...a, viewport.scrollLeft, viewport.scrollTop];
+    gesture = b ? [k, spread(a, b)] : a && [...a, x0, y0];
   };
-  viewport.addEventListener('pointerdown', event => {
-    // A new gesture also drops pointers whose pointerup was lost.
-    if (event.isPrimary) points.clear(), dragged = false;
-    if (event.button || points.size > 1 ||
-      event.pointerType === 'mouse' && event.target === viewport) return;
+  // Clear held before the settle, or reduced motion keeps the dot pinned (S4r3-C2).
+  const release = (h = held) => {
+    held = null;
+    if (h && dragged) target = 0, heat(.1);
+  };
+  map.addEventListener('pointerdown', event => {
+    // A new gesture lets go of a dot and drops pointers whose pointerup was lost (S4r3-C1).
+    if (event.isPrimary) release(), points.clear(), dragged = false;
+    if (event.button || points.size > 1) return;
+    if (points.size) release();
+    else held = nodes.get(event.target.closest('.gx-n'));
     points.set(event.pointerId, [event.clientX, event.clientY]);
     begin();
   });
   // Firefox would start a native link drag and stop sending pointer events.
-  viewport.addEventListener('dragstart', event => event.preventDefault());
-  viewport.addEventListener('pointermove', event => {
-    // No button held: a mouse released outside the box sent no pointerup here.
-    if (!event.buttons || !points.has(event.pointerId)) return;
+  map.addEventListener('dragstart', event => event.preventDefault());
+  map.addEventListener('pointermove', event => {
+    // Only a mouse move needs a held button (Code Review S3r10 L2).
+    if (!points.has(event.pointerId) || event.pointerType === 'mouse' && !event.buttons) return;
     points.set(event.pointerId, [event.clientX, event.clientY]);
-    const [a, b] = points.values();
+    const [a, b] = points.values(), box = map.getBoundingClientRect();
     if (b) {
       dragged = true;
-      const box = viewport.getBoundingClientRect();
-      zoom(gesture[0] * spread(a, b) / gesture[1],
-        (a[0] + b[0]) / 2 - box.left - viewport.clientLeft,
-        (a[1] + b[1]) / 2 - box.top - viewport.clientTop);
-      return;
+      return zoom(gesture[0] * spread(a, b) / gesture[1], (a[0] + b[0]) / 2 - box.left, (a[1] + b[1]) / 2 - box.top);
     }
     const x = a[0] - gesture[0], y = a[1] - gesture[1];
     dragged ||= Math.hypot(x, y) > 8;
-    viewport.scrollLeft = gesture[2] - x;
-    viewport.scrollTop = gesture[3] - y;
+    if (!held) x0 = gesture[2] + x, y0 = gesture[3] + y, view();
+    else if (dragged) {
+      held.x = (a[0] - box.left - x0) / k, held.y = (a[1] - box.top - y0) / k;
+      place(held);
+      if (!still) target = .2, heat(.2);
+    }
   });
+  // On the window: a release outside the map must still let go (S4r3-C1).
   for (const name of ['pointerup', 'pointercancel']) {
-    viewport.addEventListener(name, event => { if (points.delete(event.pointerId)) begin(); });
+    addEventListener(name, event => { if (points.delete(event.pointerId)) release(), begin(); });
   }
-  // A paper opens on a tap, never after a drag.
-  viewport.addEventListener('click', event => {
-    if (dragged) event.preventDefault();
-    dragged = false;
+  // Keyboard input clears a guard left by a drag released outside the box (FU-274-S3-2).
+  map.addEventListener('keydown', () => { dragged = false; });
+  // Drag guard first, then detail 0 (keyboard) opens; a pointer click selects (S4-C2).
+  map.addEventListener('click', event => {
+    if (dragged) return event.preventDefault(), dragged = false;
+    if (!event.detail) return;
+    event.preventDefault();
+    const node = nodes.get(event.target.closest('.gx-n'));
+    if (node) select(node.item), status.textContent = title.textContent;
   }, true);
-  function render() {
-    const selected = filter.value;
-    const visible = papers.filter(paper => selected === 'all' || paper.keys.includes(selected) ||
-      (selected === 'unlabelled' && paper.keys.length === 0));
-    const active = selected === 'all' ? overview : labels.filter(label => label.key === selected);
-    const labelPoints = active.length === 1 ? new Map([[active[0], [0, 0]]]) :
-      rings(active, 160, 250, 180);
-    const byKey = new Map(active.map(label => [label.key, labelPoints.get(label)]));
-    const radius = points => Math.max(0, ...Array.from(points.values(), ([x, y]) => Math.hypot(x, y)));
-    const connected = visible.filter(paper => paper.keys.some(key => byKey.has(key)));
-    const paperPoints = rings(connected, radius(labelPoints) + 190, 40, 44);
-    const extent = Math.max(180, radius(paperPoints) + 42, radius(labelPoints) + 215);
-    const edgeLayer = svg('g', {'aria-hidden': 'true'});
-    const labelLayer = svg('g', {'aria-hidden': 'true'});
-    const paperLayer = svg('g');
-    for (const [label, [x, y]] of labelPoints) {
-      const group = svg('g', {transform: 'translate(' + x + ' ' + y + ')'});
-      const kind = label.key.split(':')[0];
-      group.append(shapes[kind] ?
-        svg('polygon', {points: shapes[kind], class: 'gx-node'}) :
-        svg('rect', {x: -8, y: -8, width: 16, height: 16, rx: kind === 'pt' ? 5 : 0, class: 'gx-node'}));
-      const text = svg('text', {class: 'gx-label'});
-      const lines = label.text.match(/.{1,24}(?:\s|$)|.{1,24}/gu) || [];
-      lines.forEach((line, i) => text.append(svg('tspan', {x: 12, y: 4 + 15 * i}, line.trim())));
-      group.append(text);
-      labelLayer.append(group);
-    }
-    const isolated = visible.filter(paper => !paperPoints.has(paper));
-    const cols = Math.max(1, Math.floor((2 * extent - 50) / 38));
-    let gridY = connected.length ? extent + 22 : -extent + 28;
-    for (const [hasLabels, heading] of [[true, 'Labels hidden in the overview'], [false, 'No displayed labels']]) {
-      const group = isolated.filter(paper => Boolean(paper.keys.length) === hasLabels);
-      if (!group.length) continue;
-      labelLayer.append(svg('text', {x: -extent + 18, y: gridY, class: 'gx-label'}, heading));
-      group.forEach((paper, i) => paperPoints.set(paper,
-        [-extent + 30 + 38 * (i % cols), gridY + 25 + 38 * Math.floor(i / cols)]));
-      gridY += 46 + 38 * Math.ceil(group.length / cols);
-    }
-    for (const paper of visible) {
-      const [x, y] = paperPoints.get(paper);
-      for (const key of paper.keys) {
-        if (!byKey.has(key)) continue;
-        const [x2, y2] = byKey.get(key);
-        edgeLayer.append(svg('line', {x1: x, y1: y, x2, y2, class: 'gx-edge'}));
-      }
-      const link = svg('a', {href: paper.href, 'aria-label': paper.title, class: 'gx-paper'});
-      link.append(svg('title', {}, paper.title),
-        svg('rect', {x: x - 13, y: y - 13, width: 26, height: 26, fill: 'transparent', class: 'gx-target'}),
-        svg('circle', {cx: x, cy: y, r: 6, class: 'gx-node'}));
-      link.addEventListener('focus', () => {
-        paperTitle.textContent = paper.title;
-        link.scrollIntoView({block: 'nearest', inline: 'nearest'});
-      });
-      link.addEventListener('pointerenter', () => { paperTitle.textContent = paper.title; });
-      paperLayer.append(link);
-    }
-    const width = Math.ceil(2 * extent);
-    const height = connected.length ? Math.max(width, Math.ceil(gridY + extent)) :
-      Math.max(100, Math.ceil(gridY + extent));
-    map.setAttribute('viewBox', [-extent, -extent, width, height].join(' '));
-    size = [width, height];
-    scaleTo(1);
-    map.replaceChildren(edgeLayer, labelLayer, paperLayer);
-    const shown = new Set(visible);
-    for (const paper of papers) paper.row.hidden = !shown.has(paper);
-    viewport.hidden = zoomGroup.hidden = visible.length === 0;
-    viewport.scrollLeft = connected.length ? Math.max(0, (width - (viewport.clientWidth || 0)) / 2) : 0;
-    viewport.scrollTop = 0;
-    paperTitle.textContent = '';
-    get('no-results').hidden = visible.length !== 0;
-    get('status').textContent = visible.length + (visible.length === 1 ? ' digest' : ' digests');
-  }
-  get('map-region').hidden = false;
-  render();
-  filter.addEventListener('change', render);
-  get('filter-region').hidden = false;
+  get('app').hidden = false;
+  filter(null);
+  centre();
 })();
 </script>
 {% endif %}
