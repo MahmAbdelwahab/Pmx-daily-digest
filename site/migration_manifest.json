@@ -3691,5 +3691,13 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-01-accelerating-drug-development-using-zebrafish-disease-models-supported-by.md"
+  },
+  "PMx_Counterfactual_Biomarker_Modeling_for_Ef_20261202": {
+    "title": "Counterfactual Biomarker Modeling for Efficacy Inference and Dose Finding in Uncontrolled Early-Phase Trials of Acute Organ Injury.",
+    "date": "2026-12-02",
+    "paper_type": "methodology",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-02-counterfactual-biomarker-modeling-for-efficacy-inference-and-dose-finding-in.md"
   }
 }
