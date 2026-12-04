@@ -3709,5 +3709,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-03-pharmacokinetics-of-gadoquatrane-in-patients-of-all-ages-characterization.md"
+  },
+  "PMx_Mechanistic_Population_Pharmacokinetic_M_20261204": {
+    "title": "Mechanistic Population Pharmacokinetic Modeling of Extended-Release Metformin in Obese South African Women Living with HIV on Dolutegravir.",
+    "date": "2026-12-04",
+    "paper_type": "popk",
+    "topic_tags": [
+      "regulatory"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-04-mechanistic-population-pharmacokinetic-modeling-of-extended-release-metformin.md"
   }
 }
