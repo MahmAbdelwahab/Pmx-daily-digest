@@ -72,6 +72,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
 {% if first and first != '' %}
 <p>NLM records retrieved {{ first | escape }}{% if first != last %} to {{ last | escape }}{% endif %} UTC. These records may not reflect current NLM data.</p>
 {% else %}<p>No valid NLM records are available for the joined digests.</p>{% endif %}
+{% if explorer.terms %}<p>Digest terms are words from a fixed list that our published digest text mentions. A mention is not a judgement of what the paper is about.</p>{% endif %}
 <div id="graph-app" hidden>
 <div class="gx-controls" role="group" aria-label="Filter by model type">
 {%- for entry in order -%}
@@ -85,7 +86,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
 {%- endfor %}
 </div>
 <div class="gx-controls">
-<input type="search" id="graph-q" placeholder="Search titles, journals, drugs, conditions" aria-label="Search papers">
+<input type="search" id="graph-q" placeholder="Search words in titles, labels, drugs, digest terms" aria-label="Search papers">
 <label><input type="checkbox" id="graph-pops" checked> Populations</label>
 <label><input type="checkbox" id="graph-new"> New this week only</label>
 <button type="button" class="gx-chip" id="graph-zoom-in">Zoom in</button>
@@ -110,7 +111,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
 <div id="graph-detail"></div>
 </aside>
 </div>
-<p>Drag empty space to move the map. Drag a paper dot to pull it, and it springs back; a hub you drag settles near where you let go. Tap a dot to show its details. On a touch screen, pinch to zoom.</p>
+<p>Drag empty space to move the map. Drag a paper dot to pull it, and it springs back; a hub you drag settles near where you let go. Tap a dot to show its details. Double-click empty space to zoom in. On a touch screen, pinch to zoom.</p>
 </div>
 <noscript><p>The map needs JavaScript. Every paper is listed below.</p></noscript>
 <section id="graph-list">
@@ -148,6 +149,9 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
         {% endcapture -%}
         {% if tags == '' %} · Digest tags: <span class="gx-t" data-k="~">No digest tag</span>{% else %} · Digest tags: {{ tags | remove_first: ', ' }}{% endif -%}
       {% endunless -%}
+      {% assign said = explorer.posts[post.doi].k | split: ' ' -%}
+      {% capture said -%}{% for code in said %}{% if explorer.terms[code] %}, {{ explorer.terms[code] | escape }}{% endif %}{% endfor %}{% endcapture -%}
+      {% if said != '' %} · Digest terms: <span class="gx-k">{{ said | remove_first: ', ' }}</span>{% endif -%}
       {% for kind in kinds -%}
         {% assign codes = explorer.posts[post.doi][kind] -%}
         {% if codes.size > 0 %} · {{ names[forloop.index0] }}: {% for code in codes %}<span class="gx-{{ kind }}">{{ explorer.labels[code] | escape }}</span>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif -%}
@@ -172,6 +176,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
 .gx-controls label{display:inline-flex;align-items:center;min-height:1.5rem}
 .gx-skip{position:absolute;left:-999rem}.gx-skip:focus{position:static}
 .gx-bench{display:grid;gap:1rem}
+#graph-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (min-width:60rem){.page-content:has(#graph-explorer){max-width:75rem}.gx-bench{grid-template-columns:minmax(0,1fr) 20rem}}
 #graph-stage{position:relative;height:min(72vh,47.5rem);min-height:20rem;border:1px solid var(--color-border);border-radius:8px;overflow:hidden;background:var(--color-bg)}
 #graph-map{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
@@ -188,6 +193,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
 #graph-panel ol button:focus-visible{outline:2px solid var(--color-primary)}
 #graph-panel dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin:0}
 #graph-panel dd{margin:0}
+#graph-panel a{display:inline-block;line-height:1.5rem}
 .gx-row small{display:block;color:var(--color-text-muted)}
 .gx-e{stroke-opacity:.3;pointer-events:none}
 .gx-e-m{stroke:#1f6fb2}.gx-e-p{stroke:#b8661c}.gx-e-t{stroke:#2f855a}
@@ -222,30 +228,35 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
   };
   const svg = (tag, attributes, text) => make(tag, attributes, text, 1);
   const NAMES = {m: 'Model type', p: 'Population', t: 'Digest tag (keyword rules and paper type), not a graph label',
-    dr: 'NLM drugs', co: 'NLM conditions', pt: 'NLM publication types'};
+    k: 'Digest terms (mentioned in our digest text)', dr: 'NLM drugs', co: 'NLM conditions', pt: 'NLM publication types'};
+  // Search words: lowercase, any other character splits, and British and American spellings fold together (S5).
+  const fold = s => ' ' + s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/ae|oe/g, 'e').replace(/z/g, 's')
+    .replace(/our/g, 'or') + ' ';
+  // Field names of a paper that hold a search word.
+  const has = (paper, name, w) => paper.text[name].includes(name == 'Digest terms' ? ' ' + w : w);
+  const hits = paper => Object.keys(paper.text).filter(name => state.words.some(w => has(paper, name, w)));
   // A paper listed under several model types is one paper.
   const papers = new Map(), hubs = new Map();
   for (const row of rows) {
     const a = row.querySelector('a'), href = a.getAttribute('href');
     if (papers.has(href)) continue;
     const paper = {kind: 'paper', href, label: a.textContent, row, fresh: row.hasAttribute('data-new'),
-      day: row.querySelector('time').textContent, hubs: [], text: [a.textContent]};
+      day: row.querySelector('time').textContent, hubs: [], text: {Title: fold(a.textContent)}};
     for (const span of row.querySelectorAll('span')) {
-      const kind = span.className.slice(3), key = span.dataset.k;
+      const kind = span.className.slice(3), key = span.dataset.k, name = (NAMES[kind] || 'Journal').split(' (')[0];
       if (kind === 'j') paper.journal = span.textContent;
-      if (kind === 'dr' || kind === 'co' || kind === 'j') paper.text.push(span.textContent);
+      paper.text[name] = (paper.text[name] || '') + fold(span.textContent);
       if (key === undefined) continue;
       const id = kind + ':' + key;
       if (!hubs.has(id)) hubs.set(id, {kind, key, label: span.textContent, papers: []});
       hubs.get(id).papers.push(paper);
       paper.hubs.push(hubs.get(id));
     }
-    paper.text = paper.text.join(' ').toLowerCase();
     papers.set(href, paper);
   }
   // Newest first for the dots' Tab order and "Most recent"; ties keep row order (S4r3-C3).
   const ordered = [...papers.values()].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
-  const state = {model: null};
+  const state = {model: null, words: []};
   let k = 1, x0 = 0, y0 = 0, list = [], links = [], nodes = new Map(), alpha = 0, target = 0, frame = 0;
   let gesture = null, dragged = false, held = null;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -332,14 +343,15 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
     const ol = make('ol');
     for (const paper of items) {
       const li = make('li');
-      li.append(button(paper.label, focus => select(paper, focus)), paper.fresh ? ' (new this week)' : '');
+      li.append(button(paper.label, focus => select(paper, focus)), paper.fresh ? ' (new this week)' : '',
+        hits(paper).length ? ' · found in ' + hits(paper).join(', ') : '');
       ol.append(li);
     }
     return ol;
   };
   const summary = focus => show(list.filter(n => n.kind === 'paper').length + ' papers shown',
-    [make('p', {}, 'Select a dot to see its details.'), make('p', {}, 'Most recent'),
-      listing(list.filter(n => n.kind === 'paper').slice(0, 12).map(n => n.item))], focus);
+    [make('p', {}, 'Select a dot to see its details.'), make('p', {}, state.words.length ? 'Matches, newest first' : 'Most recent'),
+      listing(list.filter(n => n.kind === 'paper').slice(0, state.words.length ? list.length : 12).map(n => n.item))], focus);
   function select(item, focus) {
     if (item.kind !== 'paper') {
       const parts = [make('p', {}, NAMES[item.kind] + ' · ' + item.papers.length + ' papers')];
@@ -360,6 +372,7 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
       }
       parts.push(box);
     }
+    if (state.words.length) parts.push(make('p', {}, 'Search words found in: ' + hits(item).join(', ')));
     const open = make('p');
     open.append(make('a', {href: item.href}, 'Open the digest'));
     show(item.label, [...parts, open, button('Back to list', summary)], focus);
@@ -368,7 +381,9 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
   function render() {
     for (const chip of chips) chip.setAttribute('aria-pressed', chip.dataset.k === state.model);
     tags?.setAttribute('aria-pressed', !state.notags);
-    const q = search.value.trim().toLowerCase();
+    // Every typed word must appear in some field, in any order; joining words are ignored (S5).
+    state.words = fold(search.value).split(' ').filter(w => w && !/^(a|an|and|by|for|in|of|on|or|the|to|vs|with)$/.test(w));
+    const found = {};
     nodes = new Map(), links = [], held = null;
     const edges = svg('g', {'aria-hidden': 'true'}), dots = svg('g'), hubLayer = svg('g', {'aria-hidden': 'true'});
     const drawn = new Map();
@@ -381,9 +396,10 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
     };
     for (const paper of ordered) {
       if (state.model && !paper.hubs.some(h => h.kind === 'm' && h.key === state.model) ||
-        recent.checked && !paper.fresh || q && !paper.text.includes(q)) continue;
+        recent.checked && !paper.fresh || state.words.some(w => !Object.keys(paper.text).some(n => has(paper, n, w)))) continue;
       const shown = paper.hubs.filter(h => h.kind === 'm' || h.kind === 'p' && pops.checked || h.kind === 't' && !state.notags);
       if (!shown.length) continue;
+      for (const name of hits(paper)) found[name] = -~found[name];
       const el = svg('a', {href: paper.href, 'aria-label': paper.label, class: 'gx-n' + (paper.fresh ? ' gx-new' : '')});
       el.append(svg('title', {}, paper.label), svg('circle', {r: 12, class: 'gx-target'}), svg('circle', {r: 5, class: 'gx-dot'}));
       const p = node(paper, el, {kind: 'paper', r: 13, charge: -38});
@@ -414,7 +430,9 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
     }
     list = Array.from(nodes.values());
     layer.replaceChildren(edges, dots, hubLayer);
-    status.textContent = list.filter(n => n.kind === 'paper').length + ' papers shown';
+    // Counts only: how many shown papers hold a search word in each field. No ranking.
+    status.textContent = list.filter(n => n.kind === 'paper').length + ' papers shown' + (state.words.length
+      ? '; search words found in ' + (Object.entries(found).map(e => e.join(' ')).join(', ') || 'none') : '');
     alpha = 0, target = 0;
     heat(1);
   }
@@ -489,6 +507,12 @@ shortcut: four-digit padding holds up to 9,999 posts; widen the padding if the s
     const node = nodes.get(event.target.closest('.gx-n'));
     if (node) select(node.item), status.textContent = title.textContent;
   }, true);
+  // 2x zoom on empty space only (S5r4).
+  map.addEventListener('dblclick', event => {
+    const box = map.getBoundingClientRect();
+    event.preventDefault();
+    event.target.closest('.gx-n') || zoom(k * 2, event.clientX - box.left, event.clientY - box.top);
+  });
   get('app').hidden = false;
   filter(null);
   centre();
