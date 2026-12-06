@@ -3719,5 +3719,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-04-mechanistic-population-pharmacokinetic-modeling-of-extended-release-metformin.md"
+  },
+  "PMx_Advancing_Clinical_Trials_and_Precision__20261206": {
+    "title": "Advancing Clinical Trials and Precision Medicine in Duchenne Muscular Dystrophy Using Machine Learning-Based Trajectory Modeling and MRI Radiomics.",
+    "date": "2026-12-06",
+    "paper_type": "ai-ml",
+    "topic_tags": [
+      "machine-learning"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-06-advancing-clinical-trials-and-precision-medicine-in-duchenne-muscular-dystrophy.md"
   }
 }
