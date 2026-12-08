@@ -3739,5 +3739,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-07-revolutionizing-end-to-end-drug-development-through-quantitative-medicine-from.md"
+  },
+  "PMx_Leveraging_PKPD_Modeling_and_Simulation__20261208": {
+    "title": "Leveraging PKPD Modeling and Simulation to Characterize sNfL Dynamics and Predict Paclitaxel-Induced Peripheral Neurotoxicity in Patients.",
+    "date": "2026-12-08",
+    "paper_type": "popk",
+    "topic_tags": [
+      "oncology"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-08-leveraging-pkpd-modeling-and-simulation-to-characterize-snfl-dynamics-and.md"
   }
 }
