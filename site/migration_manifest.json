@@ -3749,5 +3749,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-08-leveraging-pkpd-modeling-and-simulation-to-characterize-snfl-dynamics-and.md"
+  },
+  "PMx_ModelBased_MetaAnalysis_of_the_Efficacy__20261209": {
+    "title": "Model-Based Meta-Analysis of the Efficacy of Calcitonin Gene-Related Peptide-Targeting Monoclonal Antibodies for Migraine.",
+    "date": "2026-12-09",
+    "paper_type": "popk",
+    "topic_tags": [
+      "meta-analysis"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-09-model-based-meta-analysis-of-the-efficacy-of-calcitonin-gene-related-peptide.md"
   }
 }
