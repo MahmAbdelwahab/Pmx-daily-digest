@@ -3759,5 +3759,16 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-09-model-based-meta-analysis-of-the-efficacy-of-calcitonin-gene-related-peptide.md"
+  },
+  "PMx_A_case_study_in_applications_of_modelinf_20261211": {
+    "title": "A case study in applications of model-informed dose selection for a bispecific checkpoint inhibitor.",
+    "date": "2026-12-11",
+    "paper_type": "popk",
+    "topic_tags": [
+      "oncology",
+      "clinical-trial-design"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-11-a-case-study-in-applications-of-model-informed-dose-selection-for-a-bispecific.md"
   }
 }
