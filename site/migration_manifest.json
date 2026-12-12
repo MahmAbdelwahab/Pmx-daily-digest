@@ -3770,5 +3770,13 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-11-a-case-study-in-applications-of-model-informed-dose-selection-for-a-bispecific.md"
+  },
+  "PMx_From_Data_Exploration_to_Model_Refinemen_20261212": {
+    "title": "From Data Exploration to Model Refinement: Exploiting Large Language Model Reasoning Capability for Automatic Population PK Model-Building.",
+    "date": "2026-12-12",
+    "paper_type": "ai-ml",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-12-from-data-exploration-to-model-refinement-exploiting-large-language-model.md"
   }
 }
