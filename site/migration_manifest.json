@@ -3778,5 +3778,15 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-12-from-data-exploration-to-model-refinement-exploiting-large-language-model.md"
+  },
+  "PMx_Multimodal_Empirical_Bayes_Variational_A_20261213": {
+    "title": "Multimodal Empirical Bayes Variational Autoencoders for Joint Longitudinal and Time-to-Event Modeling.",
+    "date": "2026-12-13",
+    "paper_type": "ai-ml",
+    "topic_tags": [
+      "oncology"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-13-multimodal-empirical-bayes-variational-autoencoders-for-joint-longitudinal-and.md"
   }
 }
