@@ -3788,5 +3788,16 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-13-multimodal-empirical-bayes-variational-autoencoders-for-joint-longitudinal-and.md"
+  },
+  "PMx_Physiologically_Based_Pharmacokinetic_Mo_20261214": {
+    "title": "Physiologically Based Pharmacokinetic Modeling to Optimize Caffeine Dosing in the Treatment of Apnea of Prematurity.",
+    "date": "2026-12-14",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pbpk",
+      "pediatrics"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-14-physiologically-based-pharmacokinetic-modeling-to-optimize-caffeine-dosing-in.md"
   }
 }
