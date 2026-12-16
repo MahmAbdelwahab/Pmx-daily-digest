@@ -3799,5 +3799,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-14-physiologically-based-pharmacokinetic-modeling-to-optimize-caffeine-dosing-in.md"
+  },
+  "PMx_AIEnabled_Precision_Dosing_in_Pediatrics_20261216": {
+    "title": "AI-Enabled Precision Dosing in Pediatrics: Enhancing Model-Informed Decision Making.",
+    "date": "2026-12-16",
+    "paper_type": "generic",
+    "topic_tags": [
+      "pediatrics"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-16-ai-enabled-precision-dosing-in-pediatrics-enhancing-model-informed-decision.md"
   }
 }
