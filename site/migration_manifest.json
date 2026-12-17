@@ -3809,5 +3809,18 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-16-ai-enabled-precision-dosing-in-pediatrics-enhancing-model-informed-decision.md"
+  },
+  "PMx_Mechanistic_PBPK_Modeling_to_Overcome_Re_20261217": {
+    "title": "Mechanistic PBPK Modeling to Overcome Regulatory Hurdles and Enable Use of the BiTE Blinatumomab in an Understudied Infant Cancer Population.",
+    "date": "2026-12-17",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pbpk",
+      "pediatrics",
+      "oncology",
+      "regulatory"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-17-mechanistic-pbpk-modeling-to-overcome-regulatory-hurdles-and-enable-use-of-the.md"
   }
 }
