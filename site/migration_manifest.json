@@ -3822,5 +3822,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-17-mechanistic-pbpk-modeling-to-overcome-regulatory-hurdles-and-enable-use-of-the.md"
+  },
+  "PMx_Physiologically_Based_Pharmacokinetic_Mo_20261218": {
+    "title": "Physiologically Based Pharmacokinetic Modeling of OPC-61815, A Prodrug of Tolvaptan, for Prediction of Drug-Drug Interaction.",
+    "date": "2026-12-18",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pbpk"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-18-physiologically-based-pharmacokinetic-modeling-of-opc-61815-a-prodrug-of.md"
   }
 }
