@@ -3832,5 +3832,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-18-physiologically-based-pharmacokinetic-modeling-of-opc-61815-a-prodrug-of.md"
+  },
+  "PMx_A_Mechanistic_Model_to_Inform_StepUp_Dos_20261219": {
+    "title": "A Mechanistic Model to Inform Step-Up Dosing That Helps Limit Cytokine Release Following Odronextamab Treatment for B-Cell Non-Hodgkin Lymphomas.",
+    "date": "2026-12-19",
+    "paper_type": "popk",
+    "topic_tags": [
+      "qsp"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-19-a-mechanistic-model-to-inform-step-up-dosing-that-helps-limit-cytokine-release.md"
   }
 }
