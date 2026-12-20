@@ -3842,5 +3842,16 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-19-a-mechanistic-model-to-inform-step-up-dosing-that-helps-limit-cytokine-release.md"
+  },
+  "PMx_Bridging_the_Age_Gap_Optimizing_HighDose_20261220": {
+    "title": "Bridging the Age Gap: Optimizing High-Dose Methotrexate Dosing for the Treatment of Infant and Pediatric Acute Lymphoblastic Leukemia Using Physiology-Based Pharmacokinetic Modeling.",
+    "date": "2026-12-20",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pediatrics",
+      "oncology"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-20-bridging-the-age-gap-optimizing-high-dose-methotrexate-dosing-for-the-treatment.md"
   }
 }
