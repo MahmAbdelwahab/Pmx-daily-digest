@@ -3853,5 +3853,16 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-20-bridging-the-age-gap-optimizing-high-dose-methotrexate-dosing-for-the-treatment.md"
+  },
+  "PMx_ExposureResponse_Relationships_of_Brenso_20261221": {
+    "title": "Exposure-Response Relationships of Brensocatib in Adults and Adolescent Patients with Non-Cystic Fibrosis Bronchiectasis.",
+    "date": "2026-12-21",
+    "paper_type": "popk",
+    "topic_tags": [
+      "dose-response",
+      "pediatrics"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-21-exposure-response-relationships-of-brensocatib-in-adults-and-adolescent.md"
   }
 }
