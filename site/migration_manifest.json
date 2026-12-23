@@ -3874,5 +3874,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-22-coupled-in-vitro-and-in-silico-adme-methods-as-one-new-approach-methodology.md"
+  },
+  "PMx_Mechanistic_Analyses_and_Physiologically_20261223": {
+    "title": "Mechanistic Analyses and Physiologically-Based Pharmacokinetic Modeling of Fruit Juice-Drug Interactions to Enable Quantitative Predictions.",
+    "date": "2026-12-23",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pbpk"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-23-mechanistic-analyses-and-physiologically-based-pharmacokinetic-modeling-of.md"
   }
 }
