@@ -3892,5 +3892,13 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-24-translating-mechanism-to-outcome-clinical-pharmacology-data-as-evidence-of.md"
+  },
+  "PMx_SourceText_Keyphrase_Highlighting_vs_Pre_20261225": {
+    "title": "Source-Text Keyphrase Highlighting vs. Precomputed Generative Summary-and-Query Assistance for Japanese MedDRA Coding: A Within-Subject Pilot Study.",
+    "date": "2026-12-25",
+    "paper_type": "ai-ml",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-25-source-text-keyphrase-highlighting-vs-precomputed-generative-summary-and-query.md"
   }
 }
