@@ -3900,5 +3900,16 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-25-source-text-keyphrase-highlighting-vs-precomputed-generative-summary-and-query.md"
+  },
+  "PMx_Integrating_CDISCBased_Regulatory_Electr_20261226": {
+    "title": "Integrating CDISC-Based Regulatory Electronic Study Data to Enable Cross-Product Regulatory Analysis: A Regulatory Analytics Framework.",
+    "date": "2026-12-26",
+    "paper_type": "generic",
+    "topic_tags": [
+      "pediatrics",
+      "regulatory"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-26-integrating-cdisc-based-regulatory-electronic-study-data-to-enable-cross.md"
   }
 }
