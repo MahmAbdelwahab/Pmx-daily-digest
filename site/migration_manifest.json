@@ -3911,5 +3911,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-26-integrating-cdisc-based-regulatory-electronic-study-data-to-enable-cross.md"
+  },
+  "PMx_Virtual_Bioequivalence_Assessment_of_Lon_20261227": {
+    "title": "Virtual Bioequivalence Assessment of Long-Acting Injectable Suspensions Using PBPK Modeling: Part 2. Type I Error and Safe Space Analyses.",
+    "date": "2026-12-27",
+    "paper_type": "methodology",
+    "topic_tags": [
+      "pbpk"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-27-virtual-bioequivalence-assessment-of-long-acting-injectable-suspensions-using.md"
   }
 }
