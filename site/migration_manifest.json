@@ -3921,5 +3921,17 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-27-virtual-bioequivalence-assessment-of-long-acting-injectable-suspensions-using.md"
+  },
+  "PMx_AIMLEnabled_Human_Pharmacokinetic_Predic_20261228": {
+    "title": "AI/ML-Enabled Human Pharmacokinetic Prediction for Small Molecules: Evidence Landscape and Hybrid PBPK Integration.",
+    "date": "2026-12-28",
+    "paper_type": "generic",
+    "topic_tags": [
+      "pbpk",
+      "machine-learning",
+      "clinical-trial-design"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-28-aiml-enabled-human-pharmacokinetic-prediction-for-small-molecules-evidence.md"
   }
 }
