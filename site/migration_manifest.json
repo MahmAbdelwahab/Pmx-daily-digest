@@ -3933,5 +3933,16 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-28-aiml-enabled-human-pharmacokinetic-prediction-for-small-molecules-evidence.md"
+  },
+  "PMx_Overview_of_Regulatory_Guidelines_Relate_20261229": {
+    "title": "Overview of Regulatory Guidelines Related to Methods and Models for Small Populations.",
+    "date": "2026-12-29",
+    "paper_type": "generic",
+    "topic_tags": [
+      "pediatrics",
+      "regulatory"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-29-overview-of-regulatory-guidelines-related-to-methods-and-models-for-small.md"
   }
 }
