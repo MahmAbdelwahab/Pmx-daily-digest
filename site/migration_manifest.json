@@ -3944,5 +3944,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-29-overview-of-regulatory-guidelines-related-to-methods-and-models-for-small.md"
+  },
+  "PMx_Investigation_of_allometric_scaling_expo_20261229": {
+    "title": "Investigation of allometric scaling exponents for mAb PK prediction and evaluation of machine learning as an alternative approach.",
+    "date": "2026-12-29",
+    "paper_type": "ai-ml",
+    "topic_tags": [
+      "machine-learning"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-29-investigation-of-allometric-scaling-exponents-for-mab-pk-prediction-and.md"
   }
 }
