@@ -3962,5 +3962,16 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-30-informing-ambulatory-duchenne-muscular-dystrophy-study-design-using-models.md"
+  },
+  "PMx_Pharmacokinetics_and_Initial_Bolus_Dosin_20261231": {
+    "title": "Pharmacokinetics and Initial Bolus Dosing of Furosemide in Children on ECMO.",
+    "date": "2026-12-31",
+    "paper_type": "popk",
+    "topic_tags": [
+      "pbpk",
+      "pediatrics"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2026-12-31-pharmacokinetics-and-initial-bolus-dosing-of-furosemide-in-children-on-ecmo.md"
   }
 }
