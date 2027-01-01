@@ -3973,5 +3973,15 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2026-12-31-pharmacokinetics-and-initial-bolus-dosing-of-furosemide-in-children-on-ecmo.md"
+  },
+  "PMx_Impacts_of_Different_Aggregation_Methods_20270101": {
+    "title": "Impacts of Different Aggregation Methods and Dropout Types on MBMA Models of Continuous and Repeated-Time-to-Event Outcomes.",
+    "date": "2027-01-01",
+    "paper_type": "methodology",
+    "topic_tags": [
+      "meta-analysis"
+    ],
+    "retroactively_classified": false,
+    "post_file": "_posts/2027-01-01-impacts-of-different-aggregation-methods-and-dropout-types-on-mbma-models-of.md"
   }
 }
