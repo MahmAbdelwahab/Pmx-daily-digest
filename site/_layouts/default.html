@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title %}{{ page.title }} | {{ site.title }}{% else %}{{ site.title }}{% endif %}</title>
-  <meta name="baseurl" content="{{ site.baseurl }}">
-  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  <title>{% if page.title %}{{ page.title | escape }} | {{ site.title | escape }}{% else %}{{ site.title | escape }}{% endif %}</title>
+  <meta name="baseurl" content="{{ site.baseurl | escape }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url | escape }}">
   {% if page.layout == 'search' or page.layout == 'post' %}
   <script>
     window.MathJax = {
@@ -29,16 +29,16 @@
   </script>
   {% endif %}
   {% assign graph_nav_enabled = false %}{% assign graph_data = site.data.graph %}{% if graph_data.schema == 1 and graph_data.explorer.posts and graph_data.features.explorer == true %}{% assign graph_nav_enabled = true %}<style>.nav-links{flex-wrap:wrap}</style>
-  {% endif %}{% if graph_nav_enabled or page.layout != 'graph_explorer' %}{% seo %}{% endif %}
+  {% endif %}{% if graph_nav_enabled or page.layout != 'graph_explorer' %}{% seo title=false %}{% endif %}
 </head>
 <body>
   <header class="site-header">
     <nav>
-      <a href="{{ '/' | relative_url }}" class="site-title">{{ site.title }}</a>
+      <a href="{{ '/' | relative_url | escape }}" class="site-title">{{ site.title | escape }}</a>
       <div class="nav-links">
-        <a href="{{ '/' | relative_url }}">Home</a>
-        <a href="{{ '/tags/' | relative_url }}">Browse by Topic</a>
-        <a href="{{ '/search/' | relative_url }}">Search</a>{% if graph_nav_enabled %}
+        <a href="{{ '/' | relative_url | escape }}">Home</a>
+        <a href="{{ '/tags/' | relative_url | escape }}">Browse by Topic</a>
+        <a href="{{ '/search/' | relative_url | escape }}">Search</a>{% if graph_nav_enabled %}
         <a href="{{ '/graph/' | relative_url | escape }}">Knowledge graph</a>{% endif %}
       </div>
     </nav>

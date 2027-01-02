@@ -3,32 +3,35 @@ layout: default
 ---
 <article class="digest-post">
   <header class="post-header">
-    <h1>{{ page.title }}</h1>
+    <h1>{{ page.title | escape }}</h1>
     <div class="post-meta">
       <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %d, %Y" }}</time>
-      {% if page.authors %}<span class="authors">{{ page.authors }}</span>{% endif %}
-      {% if page.journal %}<span class="journal">{{ page.journal }}</span>{% endif %}
+      {% if page.authors %}<span class="authors">{{ page.authors | escape }}</span>{% endif %}
+      {% if page.journal %}<span class="journal">{{ page.journal | escape }}</span>{% endif %}
+      {% unless page.daily_review %}
       {% assign doi = page.doi | default: '' | strip %}
       {% assign normalized_doi = doi | downcase %}
       {% assign doi_https_prefix = normalized_doi | slice: 0, 8 %}
       {% assign doi_http_prefix = normalized_doi | slice: 0, 7 %}
       {% if doi != empty and normalized_doi != 'n/a' and normalized_doi != 'na' %}
+        {% assign doi = doi | escape %}
         <span class="doi"><a href="{% if doi_https_prefix == 'https://' or doi_http_prefix == 'http://' %}{{ doi }}{% else %}https://doi.org/{{ doi }}{% endif %}">DOI</a></span>
       {% endif %}
+      {% endunless %}
     </div>
     <div class="post-tags">
       {% if page.paper_type %}
         {% assign paper_type_path = '/tags/' | append: page.paper_type | append: '/' %}
         {% assign paper_type_page_exists = false %}
         {% for tag_page in site.pages %}{% if tag_page.dir == paper_type_path %}{% assign paper_type_page_exists = true %}{% endif %}{% endfor %}
-        <span class="tag tag-paper-type">{% if paper_type_page_exists %}<a href="{{ paper_type_path | relative_url }}">{{ page.paper_type }}</a>{% else %}{{ page.paper_type }}{% endif %}</span>
+        <span class="tag tag-paper-type">{% if paper_type_page_exists %}<a href="{{ paper_type_path | relative_url | escape }}">{{ page.paper_type | escape }}</a>{% else %}{{ page.paper_type | escape }}{% endif %}</span>
       {% endif %}
       {% for tag in page.tags %}
         {% unless tag == page.paper_type %}
         {% assign tag_path = '/tags/' | append: tag | append: '/' %}
         {% assign tag_page_exists = false %}
         {% for tag_page in site.pages %}{% if tag_page.dir == tag_path %}{% assign tag_page_exists = true %}{% endif %}{% endfor %}
-        <span class="tag tag-topic">{% if tag_page_exists %}<a href="{{ tag_path | relative_url }}">{{ tag }}</a>{% else %}{{ tag }}{% endif %}</span>
+        <span class="tag tag-topic">{% if tag_page_exists %}<a href="{{ tag_path | relative_url | escape }}">{{ tag | escape }}</a>{% else %}{{ tag | escape }}{% endif %}</span>
         {% endunless %}
       {% endfor %}
     </div>
@@ -40,7 +43,7 @@ layout: default
 
   {% if page.pdf_path %}
   <div class="pdf-download">
-    <a href="{{ page.pdf_path | relative_url }}" class="btn">Download PDF</a>
+    <a href="{{ page.pdf_path | relative_url | escape }}" class="btn">Download PDF</a>
   </div>
   {% endif %}
 

@@ -2,35 +2,35 @@
 layout: default
 ---
 <div class="home">
-  <h1>{{ site.title }}</h1>
-  <p class="site-description">{{ site.description }}</p>
+  <h1 style="overflow-wrap: anywhere">{{ site.title | escape }}</h1>
+  <p class="site-description">{{ site.description | escape }}</p>
 
   <div class="digest-list">
     {% for post in paginator.posts %}
     <article class="digest-summary">
-      <h2><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
+      <h2><a href="{{ post.url | relative_url | escape }}">{{ post.title | escape }}</a></h2>
       <div class="post-meta">
         <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%B %d, %Y" }}</time>
-        {% if post.journal %}<span class="journal">{{ post.journal }}</span>{% endif %}
+        {% if post.journal %}<span class="journal">{{ post.journal | escape }}</span>{% endif %}
       </div>
       <div class="post-tags">
         {% if post.paper_type %}
           {% assign paper_type_path = '/tags/' | append: post.paper_type | append: '/' %}
           {% assign paper_type_page_exists = false %}
           {% for tag_page in site.pages %}{% if tag_page.dir == paper_type_path %}{% assign paper_type_page_exists = true %}{% endif %}{% endfor %}
-          <span class="tag tag-paper-type">{% if paper_type_page_exists %}<a href="{{ paper_type_path | relative_url }}">{{ post.paper_type }}</a>{% else %}{{ post.paper_type }}{% endif %}</span>
+          <span class="tag tag-paper-type">{% if paper_type_page_exists %}<a href="{{ paper_type_path | relative_url | escape }}">{{ post.paper_type | escape }}</a>{% else %}{{ post.paper_type | escape }}{% endif %}</span>
         {% endif %}
         {% for tag in post.tags %}
           {% unless tag == post.paper_type %}
           {% assign tag_path = '/tags/' | append: tag | append: '/' %}
           {% assign tag_page_exists = false %}
           {% for tag_page in site.pages %}{% if tag_page.dir == tag_path %}{% assign tag_page_exists = true %}{% endif %}{% endfor %}
-          <span class="tag tag-topic">{% if tag_page_exists %}<a href="{{ tag_path | relative_url }}">{{ tag }}</a>{% else %}{{ tag }}{% endif %}</span>
+          <span class="tag tag-topic">{% if tag_page_exists %}<a href="{{ tag_path | relative_url | escape }}">{{ tag | escape }}</a>{% else %}{{ tag | escape }}{% endif %}</span>
           {% endunless %}
         {% endfor %}
       </div>
       {% if post.excerpt_text %}
-      <p class="excerpt">{{ post.excerpt_text | truncatewords: 50 }}</p>
+      <p class="excerpt">{% if post.daily_review %}{{ post.excerpt_text | escape }}{% else %}{{ post.excerpt_text | truncatewords: 50 | escape }}{% endif %}</p>
       {% endif %}
     </article>
     {% endfor %}
@@ -39,11 +39,11 @@ layout: default
   {% if paginator.total_pages > 1 %}
   <nav class="pagination">
     {% if paginator.previous_page %}
-      <a href="{{ paginator.previous_page_path | relative_url }}">&laquo; Newer</a>
+      <a href="{{ paginator.previous_page_path | relative_url | escape }}">&laquo; Newer</a>
     {% endif %}
     <span class="page-number">Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
     {% if paginator.next_page %}
-      <a href="{{ paginator.next_page_path | relative_url }}">Older &raquo;</a>
+      <a href="{{ paginator.next_page_path | relative_url | escape }}">Older &raquo;</a>
     {% endif %}
   </nav>
   {% endif %}
