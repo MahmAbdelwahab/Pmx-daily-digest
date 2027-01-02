@@ -3983,5 +3983,13 @@
     ],
     "retroactively_classified": false,
     "post_file": "_posts/2027-01-01-impacts-of-different-aggregation-methods-and-dropout-types-on-mbma-models-of.md"
+  },
+  "PMx_Translational_PharmacokineticPharmacodyn_20270102": {
+    "title": "Translational Pharmacokinetic-Pharmacodynamic Modeling of DNDI-6148 for Chagas Disease.",
+    "date": "2027-01-02",
+    "paper_type": "generic",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2027-01-02-translational-pharmacokinetic-pharmacodynamic-modeling-of-dndi-6148-for-chagas.md"
   }
 }
