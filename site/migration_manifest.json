@@ -3991,5 +3991,13 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2027-01-02-translational-pharmacokinetic-pharmacodynamic-modeling-of-dndi-6148-for-chagas.md"
+  },
+  "PMx_Parallax_PopulationBoosted_Neural_Amorti_20270102": {
+    "title": "Parallax: Population-Boosted Neural Amortized Inference for NLME Models.",
+    "date": "2027-01-02",
+    "paper_type": "generic",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2027-01-02-parallax-population-boosted-neural-amortized-inference-for-nlme-models.md"
   }
 }
