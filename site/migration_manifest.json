@@ -3999,5 +3999,13 @@
     "topic_tags": [],
     "retroactively_classified": false,
     "post_file": "_posts/2027-01-02-parallax-population-boosted-neural-amortized-inference-for-nlme-models.md"
+  },
+  "PMx_PreDose_Nuclear_Magnetic_Resonance_Spect_20270102": {
+    "title": "Pre-Dose Nuclear Magnetic Resonance Spectroscopy Metabolomics for Predicting Vancomycin Trough Levels.",
+    "date": "2027-01-02",
+    "paper_type": "generic",
+    "topic_tags": [],
+    "retroactively_classified": false,
+    "post_file": "_posts/2027-01-02-pre-dose-nuclear-magnetic-resonance-spectroscopy-metabolomics-for-predicting.md"
   }
 }
